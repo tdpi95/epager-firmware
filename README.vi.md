@@ -69,7 +69,8 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
 - **Tiết kiệm pin:** light sleep, giảm tần suất kết nối BLE, chỉ bật Wi-Fi trong vài phút khi cần thiết.
 - Giao diện **tiếng Anh và tiếng Việt**, đồng hồ 12/24 giờ, °C/°F.
 
-> [!NOTE] **Đang phát triển.** Cả hai bo mạch chạy bản firmware phát hành hằng ngày. Ứng dụng Android đi kèm chưa phát hành, và thư viện mặt đồng hồ sẽ có sau; xem [các mốc phát triển](docs/MILESTONES.md) để biết kế hoạch.
+> [!NOTE]
+> **Đang phát triển.** Cả hai bo mạch chạy bản firmware phát hành hằng ngày. Ứng dụng Android đi kèm chưa phát hành, và thư viện mặt đồng hồ sẽ có sau; xem [các mốc phát triển](docs/MILESTONES.md) để biết kế hoạch.
 
 ## Bo mạch được hỗ trợ
 
@@ -90,7 +91,8 @@ Mở [trang nạp firmware](https://tdpi95.github.io/epager-firmware/) bằng Ch
 
 Mỗi [bản phát hành](https://github.com/tdpi95/epager-firmware/releases) có một file ứng dụng đã ký cho từng bo (`epager-<board_id>-<version>.bin`), một `manifest.json` và `SHA256SUMS`. Thiết bị đang chạy ePager sẽ tự cập nhật qua Wi-Fi.
 
-> [!IMPORTANT] Sao lưu firmware gốc trước lần nạp đầu tiên: xem [hướng dẫn khôi phục](docs/recovery.md). **Bo ostb-xiaozhi-3st không có phím BOOT**; USB gốc của chip là đường duy nhất để nạp lại, nên hãy đọc [nạp và khôi phục bo LCD](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) trước.
+> [!IMPORTANT]
+> Sao lưu firmware gốc trước lần nạp đầu tiên: xem [hướng dẫn khôi phục](docs/recovery.md). **Bo ostb-xiaozhi-3st không có phím BOOT**; USB gốc của chip là đường duy nhất để nạp lại, nên hãy đọc [nạp và khôi phục bo LCD](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) trước.
 
 ## Bắt đầu sử dụng
 

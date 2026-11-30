@@ -69,7 +69,8 @@ ePager is open firmware for small ESP32-S3 desk displays. It shows your phone's 
 - **Battery-minded:** light sleep between events, a relaxed idle BLE link, and Wi-Fi only for the minutes it needs.
 - **English and Vietnamese** UI, 12/24 h clock, °C/°F.
 
-> [!NOTE] **Work in progress.** Both boards run the released firmware every day. The Android companion app is not public yet, and the clock-face gallery is still to come; the [milestones](docs/MILESTONES.md) show what is planned.
+> [!NOTE]
+> **Work in progress.** Both boards run the released firmware every day. The Android companion app is not public yet, and the clock-face gallery is still to come; the [milestones](docs/MILESTONES.md) show what is planned.
 
 ## Supported boards
 
@@ -90,7 +91,8 @@ Open the [flashing page](https://tdpi95.github.io/epager-firmware/) in desktop C
 
 Each [release](https://github.com/tdpi95/epager-firmware/releases) has a signed app image per board (`epager-<board_id>-<version>.bin`), a `manifest.json` and `SHA256SUMS`. Boards that already run ePager update themselves over Wi-Fi.
 
-> [!IMPORTANT] Back up the stock firmware before the first flash: see the [recovery guide](docs/recovery.md). The **ostb-xiaozhi-3st has no BOOT key**; native USB is the only way back in, so read [LCD flashing and recovery](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) first.
+> [!IMPORTANT]
+> Back up the stock firmware before the first flash: see the [recovery guide](docs/recovery.md). The **ostb-xiaozhi-3st has no BOOT key**; native USB is the only way back in, so read [LCD flashing and recovery](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) first.
 
 ## Getting started
 
