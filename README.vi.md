@@ -23,7 +23,7 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
 <p align="center"><sub>Trên: Waveshare ESP32-S3-ePaper-1.54 V2. Dưới: màn hình LCD màu ostb-xiaozhi-3st.</sub></p>
 
 <details>
-<summary>Thêm màn hình, do trình mô phỏng vẽ</summary>
+<summary>Thêm màn hình do tool mô phỏng vẽ</summary>
 <br>
 
 <table>
@@ -53,7 +53,7 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
   </tr>
 </table>
 
-<sub>Do trình mô phỏng vẽ ra từ chính mã giao diện chạy trên bo mạch; tạo lại bằng <code>tools/.venv/bin/python tools/readme_screens.py</code>.</sub>
+<sub>Do tool mô phỏng vẽ ra từ chính code giao diện chạy trên bo mạch; tạo lại bằng <code>tools/.venv/bin/python tools/readme_screens.py</code>.</sub>
 
 </details>
 
@@ -65,7 +65,7 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
 - **Mặt đồng hồ:** Classic cùng các mặt có sẵn Big và Digital (Minimal trên Paper, Night trên LCD), mỗi mặt có tuỳ chọn riêng; mặt mới được cài qua Bluetooth.
 - **Tự động cập nhật thời tiết và thời gian qua wi-fi** (Open-Meteo, định vị theo địa chỉ IP hoặc theo thành phố bạn chọn).
 - **Cập nhật qua Wi-Fi.** Mỗi ngày thiết bị kiểm tra [GitHub Releases](https://github.com/tdpi95/epager-firmware/releases) và hỏi trước khi cài; bản cập nhật được ký số, và bản lỗi sẽ tự quay về bản cũ.
-- **Giờ yên lặng:** không hiện thông báo mới trong khung giờ đó và tắt Bluetooth để tiết kiệm pin; với iPhone, những gì đến trong đêm sẽ hiện khi khung giờ kết thúc.
+- **Giờ yên lặng:** không hiện thông báo mới trong khung giờ đó và tắt Bluetooth để tiết kiệm pin.
 - **Tiết kiệm pin:** light sleep, giảm tần suất kết nối BLE, chỉ bật Wi-Fi trong vài phút khi cần thiết.
 - Giao diện **tiếng Anh và tiếng Việt**, đồng hồ 12/24 giờ, °C/°F.
 
@@ -74,12 +74,12 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
 
 ## Bo mạch được hỗ trợ
 
-| Biến thể | Bo mạch | Màn hình | Bộ nhớ |
-| --- | --- | --- | --- |
-| `paper` | Waveshare ESP32-S3-ePaper-1.54 **V2** | E-paper đen trắng 200 × 200, đồng hồ thời gian thực (RTC), cảm biến nhiệt độ/độ ẩm | 8 MB flash, 8 MB PSRAM |
-| `lcd` | ostb-xiaozhi-3st | LCD màu 296 × 240 (nằm ngang), cảm ứng CST816S | 16 MB flash, 8 MB PSRAM |
+| Biến thể | Bo mạch                               | Màn hình                                                                           | Bộ nhớ                  |
+| -------- | ------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------- |
+| `paper`  | Waveshare ESP32-S3-ePaper-1.54 **V2** | E-paper đen trắng 200 × 200, đồng hồ thời gian thực (RTC), cảm biến nhiệt độ/độ ẩm | 8 MB flash, 8 MB PSRAM  |
+| `lcd`    | ostb-xiaozhi-3st                      | LCD màu 296 × 240 (nằm ngang), cảm ứng CST816S                                     | 16 MB flash, 8 MB PSRAM |
 
-**Biến thể** (variant) là sản phẩm (giao diện và tính năng); **bo mạch** (board) cung cấp chân, driver và cấu hình phần cứng. Các bo ESP32-S3 khác có thể dùng chung mã qua `board_api`: xem [Thêm bo mạch mới](docs/adding-a-board.md), và [ghi chú bo LCD](docs/ostb-xiaozhi-3st.md) làm ví dụ về việc port sang một bo không có sơ đồ mạch.
+**Biến thể** (variant) là sản phẩm (giao diện và tính năng); **bo mạch** (board) cung cấp chân, driver và cấu hình phần cứng. Các bo ESP32-S3 khác có thể dùng chung code qua `board_api`: xem [Thêm bo mạch mới](docs/adding-a-board.md), và [ghi chú bo LCD](docs/ostb-xiaozhi-3st.md) làm ví dụ về việc port sang một bo không có sơ đồ mạch.
 
 ## Cài đặt
 
@@ -100,10 +100,10 @@ Mỗi [bản phát hành](https://github.com/tdpi95/epager-firmware/releases) c�
 
 Khi chưa ghép đôi với điện thoại nào, thiết bị tự mở chế độ ghép đôi. Để mở lại:
 
-| Bo mạch | Chế độ ghép đôi |
-| --- | --- |
-| Paper | Giữ **BOOT + PWR** 1,5 giây. |
-| LCD | Đánh thức màn hình bằng một phím âm lượng, rồi giữ **cả hai phím âm lượng** 3 giây. |
+| Bo mạch | Chế độ ghép đôi                                                                     |
+| ------- | ----------------------------------------------------------------------------------- |
+| Paper   | Giữ **BOOT + PWR** 1,5 giây.                                                        |
+| LCD     | Đánh thức màn hình bằng một phím âm lượng, rồi giữ **cả hai phím âm lượng** 3 giây. |
 
 Trên iPhone, mở **Cài đặt → Bluetooth**, chọn `ePager-XXXX`, nhập mã sáu số hiện trên thiết bị và cho phép **Chia sẻ thông báo hệ thống** (Share System Notifications). Chế độ ghép đôi tự đóng sau ba phút không thao tác.
 
@@ -113,12 +113,12 @@ Từ màn hình ghép đôi, bấm nhanh **BOOT** (Paper) hoặc chạm **Wi-Fi 
 
 ### Điều khiển
 
-|  | Paper | LCD |
-| --- | --- | --- |
-| Thông báo | **BOOT** khi đang ở đồng hồ; sau đó BOOT / PWR = cũ hơn / mới hơn | Vuốt xuống ở đồng hồ; phím âm lượng = trước / sau |
-| Cài đặt | **PWR** khi đang ở đồng hồ; BOOT / PWR = lên / xuống, giữ BOOT = chọn, giữ PWR = quay lại | Vuốt lên; chạm một dòng để chọn, vuốt phải = quay lại |
-| Bỏ một thẻ | — | Vuốt xuống trên thẻ |
-| Ngủ / nguồn | Giữ PWR 5 giây = tắt máy | Bấm cả hai phím âm lượng = tắt màn hình ngay |
+|             | Paper                                                                                     | LCD                                                   |
+| ----------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Thông báo   | **BOOT** khi đang ở đồng hồ; sau đó BOOT / PWR = cũ hơn / mới hơn                         | Vuốt xuống ở đồng hồ; phím âm lượng = trước / sau     |
+| Cài đặt     | **PWR** khi đang ở đồng hồ; BOOT / PWR = lên / xuống, giữ BOOT = chọn, giữ PWR = quay lại | Vuốt lên; chạm một dòng để chọn, vuốt phải = quay lại |
+| Bỏ một thẻ  | —                                                                                         | Vuốt xuống trên thẻ                                   |
+| Ngủ / nguồn | Giữ PWR 5 giây = tắt máy                                                                  | Bấm cả hai phím âm lượng = tắt màn hình ngay          |
 
 ## Tự build từ mã nguồn
 
@@ -165,11 +165,11 @@ tools/.venv/bin/pytest -q tools                   # luồng đầu-cuối và �
 tools/.venv/bin/python tools/contract_check.py    # kiểm tra contract và file sinh tự động
 ```
 
-Đọc [AGENTS.md](AGENTS.md) trước khi đóng góp, dù tự viết hay dùng coding agent: file này có quy ước viết mã, các lệnh đã kiểm chứng và quy tắc về phần cứng.
+Đọc [AGENTS.md](AGENTS.md) trước khi đóng góp, dù tự viết hay dùng coding agent: file này có quy ước viết code, các lệnh đã kiểm chứng và quy tắc về phần cứng.
 
 ### Contract giữa ứng dụng và firmware
 
-Repo này là nguồn gốc của [giao thức Bluetooth](contracts/protocol.md) dùng chung với ứng dụng điện thoại. [`contracts/registry.json`](contracts/registry.json) chứa mọi con số của giao thức; mã, schema và bộ test vector đều được sinh ra từ đó, và cả firmware lẫn ứng dụng đều phải vượt qua [bộ vector chung](contracts/test-vectors/). Đặc tả thay đổi trước, mã sau; mỗi thay đổi đều tăng [`CONTRACT_VERSION`](contracts/CONTRACT_VERSION) và cập nhật [changelog](contracts/CHANGELOG.md).
+Repo này là nguồn của [giao thức Bluetooth](contracts/protocol.md) dùng chung với ứng dụng điện thoại. [`contracts/registry.json`](contracts/registry.json) chứa mọi thông số của giao thức; code, schema và bộ test vector đều được sinh ra từ đó, và cả firmware lẫn ứng dụng đều phải vượt qua [bộ vector chung](contracts/test-vectors/). Đặc tả thay đổi trước, code sau; mỗi thay đổi đều tăng [`CONTRACT_VERSION`](contracts/CONTRACT_VERSION) và cập nhật [changelog](contracts/CHANGELOG.md).
 
 ### Port bo mạch mới với AI agent
 
