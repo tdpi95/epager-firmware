@@ -16,6 +16,7 @@ python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements
 | `test_client/` | scripted end-to-end flows and a benchmark, over TCP or BLE |
 | `assets/font_gen.py` | LVGL fonts for the UI from Noto Sans, covering the registry's renderable set: 1 bpp for the Paper, 4 bpp plus colour emoji (Noto Color Emoji, RGB565A8) for LCD |
 | `assets/icon_gen.py` | the 12 built-in category icons (24x24 mono1) as `components/ui_common/src/ui_icons.c` |
+| `readme_screens.py` | the simulator screens in `README.md` / `README.vi.md`, one set per language (`docs/images/screens/<lang>/`); rerun after a UI change |
 | `web/make_site.py` | the flashing page's site: copies a build's parts under hashed names, writes the ESP Web Tools manifests and `firmware/index.json` (docs/flashing-page.md) |
 | `coverage.py`, `xtensa_check.sh` | coverage report and ESP32-S3 cross-compile of the portable core |
 | `feature_check.sh` | M4: the gated variant features leave no symbols in the Paper image (`--prove` builds with them on and expects the symbols) |

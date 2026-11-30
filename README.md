@@ -1,141 +1,205 @@
-# ePager firmware
+# ePager
 
-**Your phone's notifications, on a small desk display.**
+**English** · [Tiếng Việt](README.vi.md)
 
-**ePager** is ESP32-S3 firmware for e-paper and colour LCD boards. The phone connects over Bluetooth LE; Wi-Fi fetches weather and time and provides a local setup hotspot.
+**Your phone's notifications on a small desk display.**
 
-- **iPhone:** notifications through Apple Notification Center Service (ANCS), with no iOS app required.
-- **Android:** notifications and configuration through a companion app using ePager's custom GATT service. **The app will be available later.**
-- **On the desk:** notification cards, an idle clock and weather, with a shared UI adapted to each display.
-- **On your computer:** the same portable C core and UI run in a simulator for development without hardware.
+[![CI](https://github.com/tdpi95/epager-firmware/actions/workflows/ci.yml/badge.svg)](https://github.com/tdpi95/epager-firmware/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/tdpi95/epager-firmware)](https://github.com/tdpi95/epager-firmware/releases/latest) [![Contract](https://img.shields.io/badge/contract-0.18.0-blue)](contracts/protocol.md) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Work in progress.** Both boards have been flashed and run on hardware; verification is tracked per feature in the [hardware checklist](docs/hw-checklist.md). Firmware OTA is still planned. See the [milestones](docs/MILESTONES.md) for implementation status.
+ePager is open firmware for small ESP32-S3 desk displays. It shows your phone's notifications over Bluetooth LE and, while it waits, a clock with the weather, the room's temperature and humidity.
 
-[Try the simulator](#try-it-without-hardware) · [Build and flash](#build-and-flash) · [Probe a new board with an AI agent](#probe-a-new-board-with-an-ai-agent) · [Documentation](#documentation)
+<p align="center">
+  <img src="docs/images/paper-1.jpg" alt="ePager on the Waveshare e-paper board: clock, weather and room climate" width="32%">
+  <img src="docs/images/paper-2.jpg" alt="Paper: Digital clock face" width="32%">
+  <img src="docs/images/paper-3.jpg" alt="Paper: a notification card" width="32%">
+</p>
 
-## Supported hardware
+<p align="center">
+  <img src="docs/images/lcd-1.jpg" alt="ePager on the ostb-xiaozhi-3st LCD: clock and weather" width="32%">
+  <img src="docs/images/lcd-2.jpg" alt="LCD: Big clock face" width="32%">
+  <img src="docs/images/lcd-3.jpg" alt="LCD: a notification card" width="32%">
+</p>
+
+<p align="center"><sub>Top: the Waveshare ESP32-S3-ePaper-1.54 V2. Bottom: the ostb-xiaozhi-3st colour LCD.</sub></p>
+
+<details>
+<summary>More screens, rendered by the simulator</summary>
+<br>
+
+<table>
+  <tr>
+    <th>E-paper, 200 × 200</th>
+    <th>Colour LCD, 296 × 240</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/screens/en/paper-clock.png" alt="Paper: clock, weather and room climate" width="200">
+      <img src="docs/images/screens/en/paper-card.png" alt="Paper: a notification card" width="200">
+    </td>
+    <td align="center">
+      <img src="docs/images/screens/en/lcd-clock.png" alt="LCD: clock and weather" width="296">
+      <img src="docs/images/screens/en/lcd-card.png" alt="LCD: a notification card with the app icon" width="296">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/screens/en/paper-face-digital.png" alt="Paper: Digital clock face" width="200">
+      <img src="docs/images/screens/en/paper-face-big.png" alt="Paper: Big clock face" width="200">
+    </td>
+    <td align="center">
+      <img src="docs/images/screens/en/lcd-face-digital.png" alt="LCD: Digital clock face" width="296">
+      <img src="docs/images/screens/en/lcd-face-big.png" alt="LCD: Big clock face" width="296">
+    </td>
+  </tr>
+</table>
+
+<sub>Rendered by the simulator from the same UI code the boards run; regenerate with <code>tools/.venv/bin/python tools/readme_screens.py</code>.</sub>
+
+</details>
+
+## Features
+
+- **iPhone without an app.** The board reads notifications through Apple's Notification Center Service (ANCS): pair it in Bluetooth settings and you are done.
+- **Android** through a companion app that writes to ePager's own GATT service (the app is not public yet).
+- **Notification cards** with app icons and emoji, and options to hide message text or mask numbers.
+- **Clock faces:** Classic plus built-in Big and Digital (Minimal on the Paper, Night on the LCD), each with options; new faces install over Bluetooth.
+- **Weather and time over Wi-Fi** (Open-Meteo, located by IP address or a city you set), set up from a hotspot the board opens with a QR code.
+- **Updates over Wi-Fi.** Once a day the board checks [GitHub Releases](https://github.com/tdpi95/epager-firmware/releases) and asks before it installs; images are signed, and a bad update rolls back.
+- **Quiet hours:** no new notifications in the window, and Bluetooth off to save battery; on an iPhone, what arrived overnight shows when it ends.
+- **Battery-minded:** light sleep between events, a relaxed idle BLE link, and Wi-Fi only for the minutes it needs.
+- **English and Vietnamese** UI, 12/24 h clock, °C/°F.
+
+> [!NOTE] **Work in progress.** Both boards run the released firmware every day. The Android companion app is not public yet, and the clock-face gallery is still to come; the [milestones](docs/MILESTONES.md) show what is planned.
+
+## Supported boards
 
 | Variant | Board | Display | Memory |
 | --- | --- | --- | --- |
-| `paper` | Waveshare ESP32-S3-ePaper-1.54 **V2** (`waveshare_s3_epaper_154`) | 200 × 200 black and white e-paper | 8 MB flash, 8 MB PSRAM |
-| `lcd` | ostb-xiaozhi-3st (`ostb_xiaozhi_3st`) | 296 × 240 colour LCD in landscape, CST816S touch | 16 MB flash, 8 MB PSRAM |
+| `paper` | Waveshare ESP32-S3-ePaper-1.54 **V2** | 200 × 200 black-and-white e-paper, RTC, temperature/humidity sensor | 8 MB flash, 8 MB PSRAM |
+| `lcd` | ostb-xiaozhi-3st | 296 × 240 colour LCD (landscape), CST816S touch | 16 MB flash, 8 MB PSRAM |
 
-A **variant** defines the product's UI and features; a **board** supplies its pins, drivers and hardware configuration. Additional boards can use the shared components through `board_api`. See [Adding a board](docs/adding-a-board.md) for the porting guide and the [LCD board notes](docs/ostb-xiaozhi-3st.md) for an example of investigating undocumented hardware.
+A **variant** is the product (UI and features); a **board** supplies pins, drivers and hardware settings. Other ESP32-S3 boards can plug into the shared code through `board_api`: see [Adding a board](docs/adding-a-board.md), and the [LCD board notes](docs/ostb-xiaozhi-3st.md) for an example of porting to a board with no schematic.
 
-## Try it without hardware
+## Install
 
-Run these commands from the repository root. The development environment uses **Python 3.12**, a host C compiler, **CMake** and **Ninja**. The screen viewer also needs **Tk** (the simulator uses Tk, not SDL). ESP-IDF can provide CMake and Ninja; activate it as shown in the build section if needed.
+### From the browser
 
-```bash
-python3 -m venv tools/.venv
-tools/.venv/bin/pip install -r tools/requirements.txt
+Open the [flashing page](https://tdpi95.github.io/epager-firmware/) in desktop Chrome or Edge, pick your board and click **Install**. It writes the current release over USB with Web Serial; nothing to install on your computer.
 
-# Paper screen; the native libraries build automatically on first use.
-tools/.venv/bin/python tools/fake_board --view
+### From a release
 
-# Or start the LCD simulator instead.
-tools/.venv/bin/python tools/fake_board --view --board lcd
-```
+Each [release](https://github.com/tdpi95/epager-firmware/releases) has a signed app image per board (`epager-<board_id>-<version>.bin`), a `manifest.json` and `SHA256SUMS`. Boards that already run ePager update themselves over Wi-Fi.
 
-The first build downloads pinned LVGL sources. In the simulator console, type `help` for commands or `post vi` to show a sample notification. The viewer also has a form for posting notifications. See the [tools guide](tools/README.md) for TCP/BLE clients, screenshots and simulation controls.
+> [!IMPORTANT] Back up the stock firmware before the first flash: see the [recovery guide](docs/recovery.md). The **ostb-xiaozhi-3st has no BOOT key**; native USB is the only way back in, so read [LCD flashing and recovery](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) first.
 
-## Build and flash
+## Getting started
 
-Use **ESP-IDF 5.5.5**. With ESP-IDF installed at `~/esp/esp-idf`:
+### Pair your phone
+
+With no phone paired, the board opens pairing mode by itself. To open it again:
+
+| Board | Pairing mode |
+| --- | --- |
+| Paper | Hold **BOOT + PWR** for 1.5 s. |
+| LCD | Wake the screen with a volume key, then hold **both volume keys** for 3 s. |
+
+On an iPhone, open **Settings → Bluetooth**, pick `ePager-XXXX`, enter the six-digit code the board shows and allow **Share System Notifications**. Pairing mode closes after three minutes without activity.
+
+### Connect to Wi-Fi
+
+From the pairing screen, press **BOOT** briefly (Paper) or tap **Wi-Fi setup** (LCD). Join the hotspot the board shows (scan the QR code) and choose your network. Up to three networks are remembered.
+
+### Controls
+
+|  | Paper | LCD |
+| --- | --- | --- |
+| Notifications | **BOOT** on the clock; then BOOT / PWR = older / newer | Swipe down on the clock; volume keys = previous / next |
+| Settings | **PWR** on the clock; BOOT / PWR = up / down, hold BOOT = select, hold PWR = back | Swipe up; tap a row, swipe right = back |
+| Dismiss a card | — | Swipe down on the card |
+| Sleep / power | Hold PWR 5 s = power off | Press both volume keys = screen off now |
+
+## Build from source
+
+Requires **ESP-IDF 5.5.5**. With ESP-IDF in `~/esp/esp-idf`:
 
 ```bash
 . ~/esp/esp-idf/export.sh
-
 idf.py -C variants/paper -B build/paper build
 idf.py -C variants/lcd -B build/lcd build
 ```
 
-The first build fetches managed dependencies. To select another supported board, pass `-DEPAGER_BOARD=<folder-under-boards>` and use a fresh build directory; an existing `sdkconfig` retains its previous settings.
-
-Read the [recovery guide](docs/recovery.md) and back up vendor firmware **before the first flash**. For the Paper board, replace the example port with your board's serial port:
+Flash and watch the log (replace the port with yours):
 
 ```bash
 idf.py -C variants/paper -B build/paper -p /dev/ttyACM0 flash monitor
 ```
 
-**LCD recovery requires extra care:** the ostb-xiaozhi-3st has no BOOT key. Keep native USB Serial/JTAG working, leave GPIO19/20 alone, and preserve `CONFIG_USJ_NO_AUTO_LS_ON_CONNECTION=y`. An AI agent must have your explicit go-ahead in the current session before flashing this board, including probe images. See [LCD flashing and recovery](docs/recovery.md#7-lcd-ostb-xiaozhi-3st).
+The first build downloads LVGL and LittleFS from the ESP component registry. Use `-DEPAGER_BOARD=<folder under boards/>` with a fresh build directory to target another board, and `-DEPAGER_SIGN=ON` for a signed image ([signing](docs/recovery.md#4-signed-images-plan-d12-option-a)).
 
-The repository also includes a [browser flashing page](docs/flashing-page.md) using Web Serial in desktop Chrome or Edge. Its setup and publishing instructions are documented there; flashing through the page still needs hardware verification. For signed builds, use `-DEPAGER_SIGN=ON` with a local development key as described in the [signing guide](docs/recovery.md#4-signed-images-plan-d12-option-a).
+## Try it without hardware
 
-## Pairing and Wi-Fi setup
+The portable core and the UI also build for your computer, with a simulator that shows the screen in a window. You need **Python 3.12**, a C compiler, **CMake**, **Ninja** and **Tk** (ESP-IDF's `export.sh` provides CMake and Ninja).
 
-With no saved bonds, the board opens pairing mode automatically. To reopen it:
+```bash
+python3 -m venv tools/.venv
+tools/.venv/bin/pip install -r tools/requirements.txt
 
-| Board | Enter pairing mode |
-| --- | --- |
-| Paper | Hold **BOOT + PWR** together for 1.5 seconds. |
-| LCD | Wake the screen with a volume key if needed, then hold **both volume keys** for 3 seconds. |
+tools/.venv/bin/python tools/fake_board --view               # Paper
+tools/.venv/bin/python tools/fake_board --view --board lcd   # LCD
+```
 
-For iPhone testing, open **Settings → Bluetooth**, select `ePager-XXXX` and enter the six-digit code shown on the board. Allow **Share System Notifications** if offered. Full ANCS notification delivery and reconnect behaviour still need [hardware verification](docs/hw-checklist.md); pairing alone does not establish that they work.
+Type `help` in the simulator's console, or `post vi` for a sample notification; the window also has a form for posting your own. The simulator can act as a real BLE peripheral (`--ble`) for testing a phone app. More in the [tools guide](tools/README.md).
 
-From the pairing screen, open Wi-Fi setup with a short **BOOT** press on Paper or the **Wi-Fi setup** button on LCD. Use the displayed QR code or hotspot details to connect and configure your network. Pairing mode closes after three minutes of inactivity; passkey entry and Wi-Fi setup pause the timeout.
+## Development
 
-## Probe a new board with an AI agent
-
-A coding agent with access to this checkout and your local terminal can help identify a board, inspect its stock firmware and prepare a port. Start by providing the **exact model and revision**, USB serial port, product links or schematics, and any limits such as a case that must stay closed. Tell the agent which board is connected if you have more than one.
-
-Use the [AI-assisted discovery workflow and copyable prompt](docs/adding-a-board.md#ai-assisted-discovery) to start with read-only probes, a private stock-firmware backup and a sourced bring-up plan. The same guide covers implementing the port after plan approval.
-
-## Development and tests
-
-The portable C11 components run on the host without ESP-IDF or FreeRTOS. Host tests use Unity with AddressSanitizer and UndefinedBehaviorSanitizer enabled by default:
+Host tests use Unity with AddressSanitizer and UndefinedBehaviorSanitizer:
 
 ```bash
 cmake -S tests/host -B build/host -G Ninja
 cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 
-# End-to-end flows, golden screen images and Python tooling.
-tools/.venv/bin/pytest -q tools
-
-# Contract consistency and generated-file drift.
-tools/.venv/bin/python tools/contract_check.py
+tools/.venv/bin/pytest -q tools                   # end-to-end flows and golden images
+tools/.venv/bin/python tools/contract_check.py    # contract and generated-file drift
 ```
 
-Read [AGENTS.md](AGENTS.md) before contributing, whether working manually or with a coding agent. It defines coding conventions, verified commands, hardware constraints and the milestone review process.
+Read [AGENTS.md](AGENTS.md) before contributing, by hand or with a coding agent: it has the conventions, the verified commands and the hardware rules.
 
-## App/firmware contract
+### The app/firmware contract
 
-This repository is the source of truth for the [app/firmware contract](contracts/protocol.md). The current version is in [`contracts/CONTRACT_VERSION`](contracts/CONTRACT_VERSION); [`contracts/registry.json`](contracts/registry.json) defines every protocol number.
+This repository owns the [Bluetooth protocol](contracts/protocol.md) shared with the companion app. [`contracts/registry.json`](contracts/registry.json) holds every protocol number; code, schemas and test vectors are generated from it, and both the firmware and the app must pass the [shared vectors](contracts/test-vectors/). The spec changes first, then the code; every change bumps [`CONTRACT_VERSION`](contracts/CONTRACT_VERSION) and the [changelog](contracts/CHANGELOG.md).
 
-Change the specification and vector cases before implementation, then regenerate:
+### Porting a board with an AI agent
 
-```bash
-tools/.venv/bin/python tools/codegen/gen.py
-tools/.venv/bin/python tools/codegen/vectors.py
-tools/.venv/bin/python tools/contract_check.py
-```
-
-Generated files are never edited by hand. Every contract change updates `CONTRACT_VERSION`, `contracts/CHANGELOG.md` and test vectors in the same commit. Both firmware and the companion app must pass the shared vectors.
+A coding agent with this checkout and your terminal can identify a board, back up its stock firmware and draft a port. Give it the exact model and revision, the USB port, any product links or schematics, and limits such as a case that must stay closed. Start from the [AI-assisted discovery workflow](docs/adding-a-board.md#ai-assisted-discovery): read-only probes first, a sourced bring-up plan, and no flashing without your go-ahead.
 
 ## Privacy and security
 
-Notifications stay in RAM and notification content is excluded from firmware logs by default. Writes require an encrypted, bonded BLE link using LE Secure Connections. Once a day (switch: config key `update.auto_check`) a board with Wi-Fi asks GitHub's release servers for the newest firmware manifest; GitHub sees the board's public IP address and a user agent with the firmware version and board ID, nothing else, and nothing is installed without the person's choice on the board. Private signing keys belong in the git-ignored `keys/` directory. See [AGENTS.md](AGENTS.md) for the full rules.
+- Notifications stay in RAM, are never written to flash, and their content is kept out of logs.
+- Pairing uses LE Secure Connections with a passkey; every write needs an encrypted, bonded link.
+- The daily update check sends GitHub the board's public IP address and a user agent with the firmware version and board ID, nothing else. Turn it off with the `update.auto_check` setting. Nothing installs without a press on the board.
+- Weather lookups go to Open-Meteo and ipinfo.io.
 
 ## Repository layout
 
 ```text
-contracts/    Protocol specification, registry, schemas and shared test vectors
-components/   Portable C core, shared UI and ESP-IDF integration
-boards/       Board drivers, pin maps, hardware configuration and host simulators
-variants/     Paper and LCD projects with shared build configuration
+contracts/    Protocol spec, registry, schemas and shared test vectors
+components/   Portable C core, shared LVGL UI and ESP-IDF glue
+boards/       Board drivers, pin maps and the host simulator board
+variants/     The paper and lcd ESP-IDF projects
 tests/        Host unit tests and golden screen images
-tools/        Simulator, test client, reference codec, generators and release tools
+tools/        Simulator, test client, reference codec, generators, clock-face compiler, release tools
 web/          Browser flashing page
-docs/         Architecture, milestones, board notes and hardware verification
+docs/         Architecture, milestones, board notes, hardware checklist
 ```
 
 ## Documentation
 
-- [Architecture](docs/PLAN.md)
-- [Adding a board](docs/adding-a-board.md) · [USB flashing and recovery](docs/recovery.md)
-- [Python tools and simulator](tools/README.md) · [Browser flashing page](docs/flashing-page.md)
+- [Architecture and decisions](docs/PLAN.md) · [Milestones](docs/MILESTONES.md) · [Hardware checklist](docs/hw-checklist.md)
+- [Adding a board](docs/adding-a-board.md) · [Flashing and recovery](docs/recovery.md) · [Flashing page](docs/flashing-page.md)
+- [Clock face format](contracts/asset-formats.md) · [Release format](contracts/releases.md)
+- [Python tools and simulator](tools/README.md)
 
-## Licence
+## License
 
-[MIT](LICENSE). Bundled third-party fonts and test libraries retain their own licences; see `components/ui_common/fonts/LICENSE-*` and `tests/host/third_party/`.
+[MIT](LICENSE). Bundled fonts and test libraries keep their own licences: see `components/ui_common/fonts/LICENSE-*` and `tests/host/third_party/`.
