@@ -2,8 +2,8 @@
 
 A static page that flashes a board from the browser over USB (Web Serial, via
 [ESP Web Tools](https://esphome.github.io/esp-web-tools/) 10.4.0 loaded from unpkg). Users need Chrome, Edge or
-Opera on a desktop computer and a USB data cable; nothing to install. **Not yet run on a board**
-(hw-checklist 81); the page, the site builder and its tests are verified on the host only.
+Opera on a desktop computer and a USB data cable; nothing to install. **Verified 2026-11-30:** the user flashed both
+boards (Paper and LCD) from the deployed page; the site builder and its tests run on the host.
 
 ## Parts
 

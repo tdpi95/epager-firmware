@@ -168,7 +168,7 @@ The 1.4× rule permits an image of about **2.86 MiB**. Assets total 8,257,536 by
 - `tests/host/` builds the portable components and simulated UI with Unity, ASan/UBSan by default; `tools/tests/` covers Python tooling, TCP flows and golden screens. See [AGENTS.md](../AGENTS.md) for verified commands and [tools/README.md](../tools/README.md) for the simulator and BLE client. The laptop client/BlueZ agent still needs its documented real-board checks.
 - `tools/assets/` generates fonts and built-in icons. LVGL and source-font downloads are pinned under `.deps/`. ESP-IDF dependency locks are kept with the variants.
 - `components/power/` wraps ESP power management and locks; the app/board implement the sleep policy. `components/ota/` holds the firmware OTA sink and boot-side calls (M6b); there is no `tools/sign/` wrapper. Signing uses ESP-IDF/`espsecure.py` and `variants/sdkconfig.signed`; keys stay in git-ignored `keys/`.
-- CI, release and Pages workflow files exist under `.github/workflows/`. `tools/release/make_release.py` assembles app release files; `tools/web/make_site.py` builds the [browser flashing page](flashing-page.md). Their presence and local tests do not establish a successful GitHub deployment or browser flash on hardware.
+- CI, release and Pages workflow files exist under `.github/workflows/`. `tools/release/make_release.py` assembles app release files; `tools/web/make_site.py` builds the [browser flashing page](flashing-page.md). The Pages site is deployed, and the user flashed both boards from it (2026-11-30).
 
 ## 7. Confirmed requirements and open questions
 
@@ -229,6 +229,8 @@ Wi-Fi credentials can be set by the app or a local setup hotspot opened from pai
 | Contract drift or unavailable build dependencies | Shared vectors/codegen/contract checks; commit dependency locks and use pinned downloads. Confirm companion-app vector results separately. |
 
 ## 9. Hardware evidence and remaining verification
+
+**2026-11-30:** both boards run the released firmware daily without issues and the user closed the open checklist items (1-89, kept in git history); the open work listed in this section is what remained before that. Failure paths that matter for a later change go back on [hw-checklist.md](hw-checklist.md) as new items.
 
 [hw-checklist.md](hw-checklist.md) is the detailed record; an empty/not-run result remains open even when the code builds. Do not erase dated evidence or promote partial results to complete passes.
 

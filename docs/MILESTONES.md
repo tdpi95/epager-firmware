@@ -2,6 +2,8 @@
 
 **Status refreshed 2026-10-31** from the source, [current plan](PLAN.md), dated milestone notes and [hardware checklist](hw-checklist.md). This review adds no build, flash, hardware result or milestone approval. Current contract: **0.13.0** ([version](../contracts/CONTRACT_VERSION), [changelog](../contracts/CHANGELOG.md)). Contract numbers in milestone titles below describe when a feature was introduced.
 
+**2026-11-30: hardware checklist closed.** Both boards run the released firmware daily without issues, so the user closed every open item of the [hardware checklist](hw-checklist.md) (items 1-89; the list with its procedures and results is in git history). "Hardware acceptance open" and "checklist N" remarks below date from before this; daily use did not exercise the failure paths listed in the checklist.
+
 Status values: `planned` · `in progress` · `done (host-verified)` · `done (hw-verified)` · `blocked` · `dropped` · `not scheduled`. Parent milestones can remain in progress while a delivered subpart has its own notes.
 
 Work on one approved milestone at a time. Each completed milestone has notes recording delivery, verification, remaining checks and contract changes, then stops for review. A host-verified implementation does not imply complete hardware acceptance or owner sign-off. Previously recorded pending reviews for M4, M4b and P1a remain pending; this refresh does not infer approval from later work.
@@ -18,7 +20,7 @@ Work on one approved milestone at a time. Each completed milestone has notes rec
 | M6 | Transfer + firmware OTA, signing, rollback, battery checks | in progress: M6a delivered; M6b (firmware sink, self-check, rollback) built and host-tested; hardware failure-path acceptance open | [M6a notes](milestone-notes/M6a.md), [M6b notes](milestone-notes/M6b.md), §M6 below |
 | M6a | LittleFS asset sink + app icons | done (host-verified); LCD upload/drawing observed 2026-10-17; remaining device cases open | [Notes and updates](milestone-notes/M6a.md), checklist 76 |
 | M6c | Firmware update over Wi-Fi from GitHub Releases (no iOS app): daily check, Install / Remind later / Skip | **done on the Paper 2026-11-03 (contract 0.14.0, portable logic, Wi-Fi task, screens, hardware acceptance); LCD board and the visual check of the e-paper open** | [Plan](wifi-ota-plan.md), [M6c notes](milestone-notes/M6c.md) |
-| M7 | Complete hardware verification | planned for completion; bring-up and later sessions have already recorded partial evidence | [Checklist](hw-checklist.md) |
+| M7 | Complete hardware verification | closed 2026-11-30 by the user: both boards run the released firmware daily without issues; open checklist items closed | [Checklist](hw-checklist.md) |
 | M8 | Installable clock faces: format, renderer, settings, developer tools, GitHub gallery (contract 0.15.0) | in progress: plan approved 2026-11-04 (D113); **M8a done (host-verified) 2026-11-04**; **M8b done (host-verified, both images build) 2026-11-04**, awaiting review; M8c (tools, gallery) not started | [Plan](clock-faces-plan.md), [M8a notes](milestone-notes/M8a.md), [M8b notes](milestone-notes/M8b.md), §M8 below |
 | P1a | LCD board bring-up | done (hw-verified) 2026-10-13, awaiting review; battery characterization and long-idle touch carried forward | [Notes](milestone-notes/P1a.md), checklist 21–28 |
 | P1b | LCD colour UI, simulator, controls, weather and settings (0.8.0/0.9.0) | in progress; approved 2026-10-14; implemented features still need remaining hardware acceptance and closing notes | §P1b below, checklist 14, 27, 29–38, 54–55 |
@@ -182,7 +184,7 @@ Milestone notes are dated snapshots. Later checklist results can supersede their
 
 **Goal:** close remaining hardware questions with reproducible evidence, including any follow-ups that prevent release.
 
-**Status:** planned for formal completion. Boards are in hand and substantial evidence has already been recorded during P1a and subsequent sessions; this is not an untouched checklist.
+**Status:** closed 2026-11-30 by the user: both boards run the released firmware daily without issues, so the open items (1-89) were closed; their procedures and recorded results stay in git history. The remaining work below is what was open at that point; failure paths that matter for a later change go back on the checklist as new items.
 
 **Deliverable:** [hw-checklist.md](hw-checklist.md) with procedure, date, firmware/config, board/phone identity and result. Preserve partial results and distinguish later code changes from tested binaries.
 
