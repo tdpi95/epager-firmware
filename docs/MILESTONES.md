@@ -22,6 +22,7 @@ Work on one approved milestone at a time. Each completed milestone has notes rec
 | M6c | Firmware update over Wi-Fi from GitHub Releases (no iOS app): daily check, Install / Remind later / Skip | **done on the Paper 2026-11-03 (contract 0.14.0, portable logic, Wi-Fi task, screens, hardware acceptance); LCD board and the visual check of the e-paper open** | [Plan](wifi-ota-plan.md), [M6c notes](milestone-notes/M6c.md) |
 | M7 | Complete hardware verification | closed 2026-11-30 by the user: both boards run the released firmware daily without issues; open checklist items closed | [Checklist](hw-checklist.md) |
 | M8 | Installable clock faces: format, renderer, settings, developer tools, GitHub gallery (contract 0.15.0) | in progress: plan approved 2026-11-04 (D113); **M8a done (host-verified) 2026-11-04**; **M8b done (host-verified, both images build) 2026-11-04**, awaiting review; M8c (tools, gallery) not started | [Plan](clock-faces-plan.md), [M8a notes](milestone-notes/M8a.md), [M8b notes](milestone-notes/M8b.md), §M8 below |
+| M9 | Saved networks and paired phones from the phone: list Wi-Fi names, list / name / forget bonds (contract 0.19.0) | done (host-verified, all images build) 2026-12-03, awaiting review; not run on a board (checklist 90); the Android app's screens are the app repository's next step | [Notes](milestone-notes/M9.md), §M9 below |
 | P1a | LCD board bring-up | done (hw-verified) 2026-10-13, awaiting review; battery characterization and long-idle touch carried forward | [Notes](milestone-notes/P1a.md), checklist 21–28 |
 | P1b | LCD colour UI, simulator, controls, weather and settings (0.8.0/0.9.0) | in progress; approved 2026-10-14; implemented features still need remaining hardware acceptance and closing notes | §P1b below, checklist 14, 27, 29–38, 54–55 |
 | v2 | Wi-Fi transfer fast path | not scheduled; only when requested | §v2 below |
@@ -257,6 +258,16 @@ The case stays closed. **Any LCD flash, including a probe or stock restore, requ
 - **M8c, tools and gallery:** the `epager-face` command-line tool, the developer guide `docs/clock-faces.md`, the gallery repository with its CI and first release (a new public repository: the user's go-ahead first).
 
 **Acceptance:** as listed per step in the plan. Host results do not establish upload time, memory headroom, e-paper ghosting or battery cost on the boards. The phone apps' gallery and install screens are outside this repository.
+
+## M9: Saved networks and paired phones from the phone
+
+**Goal:** the phone can see which Wi-Fi networks the board keeps, and see, name and forget the paired phones (user, 2026-12-03: "there is no way to send Wi-Fi name, password from the phone to the board and see, remove paired phones"; phone names asked for in the same review). Sending a network (`WIFI_SET`) existed since 0.10.0; the Android app has the request but no screen yet.
+
+**Status:** done (host-verified) 2026-12-03, awaiting review. [M9 notes](milestone-notes/M9.md).
+
+**Delivered:** contract 0.19.0 (`WIFI_LIST`, `BONDS_LIST`, `BOND_FORGET`, `BOND_SET_NAME`, feature bit `bonds`, vectors `bonds.json` and the `WIFI_LIST` answers in `wifi.json`); the core handlers and the name table; stable bond ids in the BLE glue; the Wi-Fi task lists networks newest first; the board's Paired phones page shows the names; the fake board simulates the bonds; test client flows.
+
+**Remaining:** checklist 90 on both boards; the Android app's Wi-Fi and Paired phones screens (repository `epager-app`, after this contract is pinned there).
 
 ## v2: Wi-Fi fast path (only when you ask)
 
