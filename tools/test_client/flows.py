@@ -516,6 +516,86 @@ async def flow_device_status(s: Session) -> None:
     c.drain_events()
 
 
+FEATURE_WIFI, FEATURE_BONDS = 1 << 13, 1 << 14
+
+
+async def flow_wifi_list(s: Session) -> None:
+    """WIFI_LIST (0.19.0): names only, at most three. Read-only: safe on hardware."""
+    c = s.client
+    caps = (await c.capabilities())["fields"]
+    if not caps["features"] & FEATURE_WIFI:
+        await c.request("WIFI_LIST", want="UNSUPPORTED")
+        return
+    ssids = (await c.request("WIFI_LIST"))["fields"].get("ssid", [])
+    await check(len(ssids) <= 3 and len(set(ssids)) == len(ssids), f"at most three distinct names: {ssids}")
+    s.log(f"wifi_list: {len(ssids)} saved network(s)")
+
+
+async def flow_wifi_list_order(s: Session) -> None:
+    """The list follows WIFI_SET at once, most recently used first; a fourth network replaces the oldest."""
+    c = s.client
+    if not (await c.capabilities())["fields"]["features"] & FEATURE_WIFI:
+        await c.request("WIFI_LIST", want="UNSUPPORTED")
+        return
+    await c.request("WIFI_SET", {"forget": True})
+    await check("ssid" not in (await c.request("WIFI_LIST"))["fields"], "empty after forgetting all")
+    for name in ("Home", "Office", "Cafe"):
+        await c.request("WIFI_SET", {"ssid": name, "password": "secret-pass"})
+    await check((await c.request("WIFI_LIST"))["fields"]["ssid"] == ["Cafe", "Office", "Home"], "newest first")
+    await c.request("WIFI_SET", {"ssid": "Home", "password": "other-pass"})  # an update moves it to the front
+    await c.request("WIFI_SET", {"ssid": "Travel"})                           # replaces Office
+    got = (await c.request("WIFI_LIST"))["fields"]["ssid"]
+    await check(got == ["Travel", "Home", "Cafe"], f"after an update and a fourth network: {got}")
+    raw = await c.request("WIFI_LIST")
+    await check("secret-pass" not in str(raw) and "other-pass" not in str(raw), "no password")
+    await c.request("WIFI_SET", {"forget": True})
+    c.drain_events()
+
+
+async def flow_bonds(s: Session) -> None:
+    """BONDS_LIST and BOND_SET_NAME (0.19.0) on this phone's own bond; forgets nothing: safe on hardware
+    (the test client's bond keeps the name "ePager test client")."""
+    c = s.client
+    caps = (await c.capabilities())["fields"]
+    if not caps["features"] & FEATURE_BONDS:
+        await c.request("BONDS_LIST", want="UNSUPPORTED")
+        return
+    bonds = (await c.request("BONDS_LIST"))["fields"].get("bond", [])
+    mine = [b for b in bonds if b.get("this_phone")]
+    await check(len(mine) == 1 and all(b["id"] for b in bonds), f"exactly one bond is this phone: {bonds}")
+    await c.request("BOND_SET_NAME", {"name": "ePager test client"})
+    await c.request("BOND_SET_NAME", {"name": "ePager test client"})  # the same name again: still OK
+    bonds = (await c.request("BONDS_LIST"))["fields"]["bond"]
+    await check([b.get("name") for b in bonds if b.get("this_phone")] == ["ePager test client"], f"named: {bonds}")
+    unknown = next(i for i in range(1, 1 << 16) if i not in {b["id"] for b in bonds})
+    await c.request("BOND_FORGET", {"id": unknown}, want="NOT_FOUND")
+    await c.request("BOND_SET_NAME", {"name": "n" * 33}, want="TOO_LARGE")
+
+
+async def flow_bond_forget(s: Session) -> None:
+    """Forget another phone, then this one: the board answers, then closes the link (fake board)."""
+    c, board = s.client, s.board
+    board.set_bonded(3)
+    await c.request("BOND_SET_NAME", {"name": "Pixel 8 của Phúc"})
+    bonds = (await c.request("BONDS_LIST"))["fields"]["bond"]
+    await check(len(bonds) == 3, f"three bonds: {bonds}")
+    other = next(b["id"] for b in bonds if not b.get("this_phone"))
+    await c.request("BOND_FORGET", {"id": other})
+    await check(len((await c.request("BONDS_LIST"))["fields"]["bond"]) == 2, "two left")
+    await check(board.bonds()[0][1] == "Pixel 8 của Phúc", f"the name is on the board: {board.bonds()}")
+    mine = next(b["id"] for b in bonds if b.get("this_phone"))
+    await c.request("BOND_FORGET", {"id": mine})
+    await asyncio.wait_for(c.link.closed.wait(), 5)  # the response came first, then the board closed the link
+    await check([b[0] for b in board.bonds()] == [i for i in (b["id"] for b in bonds) if i not in (other, mine)],
+                f"the client's bond and its name are gone: {board.bonds()}")
+    s.client = None
+    await s.open()
+    await check("bond" in (await s.client.request("BONDS_LIST"))["fields"], "the remaining bond is listed")
+    board.set_bonded(0)
+    await s.client.request("BOND_SET_NAME", {"name": "x"}, want="NOT_FOUND")  # a link without a bond
+    board.set_bonded(1)
+
+
 async def flow_ancs(s: Session) -> None:
     c, board = s.client, s.board
     c.drain_events()
@@ -580,6 +660,10 @@ FLOWS: dict[str, tuple[Callable[[Session], Awaitable[None]], bool]] = {
     "transfer_errors": (flow_transfer_errors, False),
     "app_icons": (flow_app_icons, False),
     "ota_dry_run": (flow_ota_dry_run, False),
+    "wifi_list": (flow_wifi_list, False),
+    "bonds": (flow_bonds, False),
+    "wifi_list_order": (flow_wifi_list_order, True),
+    "bond_forget": (flow_bond_forget, True),
     "transfer_board_failures": (flow_transfer_board_failures, True),
     "resume_after_reboot": (flow_resume_after_reboot, True),
     "ota_refusals": (flow_ota_refusals, True),

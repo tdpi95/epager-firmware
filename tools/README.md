@@ -114,10 +114,13 @@ tools/.venv/bin/python tools/test_client list
 Flows: capabilities, ping, errors, config, time_sync, notifications (Vietnamese, emoji, long text),
 filters_and_apps, asset_resume (disconnect and resume), transfer_errors, ota_dry_run (full firmware
 transfer, then abort: safe on hardware), app_icons (upload, replace, wrong size refused, list, delete of an
-`app_icon`: also safe on hardware). Flows that need the in-process fake board to inject
-failures: transfer_board_failures, resume_after_reboot, ota_refusals, ota_install, ota_rollback,
-security, device_status, ancs, screen, app_icons_screen (the card shows the uploaded icon for Android and
-ANCS notifications, follows replace and delete, and falls back to the category icon). `pytest tools` runs all of them over real TCP sockets.
+`app_icon`: also safe on hardware), wifi_list (reads the saved network names), bonds (lists the bonds, names
+the test client's own one "ePager test client", forgets nothing: safe on hardware). Flows that need the
+in-process fake board to inject failures: transfer_board_failures, resume_after_reboot, ota_refusals,
+ota_install, ota_rollback, security, device_status, ancs, screen, app_icons_screen (the card shows the uploaded
+icon for Android and ANCS notifications, follows replace and delete, and falls back to the category icon),
+wifi_list_order (newest first, a fourth network replaces the oldest), bond_forget (another phone, then the
+client's own bond: the response arrives, then the board closes the link). `pytest tools` runs all of them over real TCP sockets.
 
 ## Golden images
 

@@ -97,6 +97,7 @@ _SIGS = {
     "fb_poll_event": ([C.POINTER(_Event)], C.c_int),
     "fb_set_battery": ([C.c_int, C.c_int, C.c_uint8, C.c_uint8], None),
     "fb_set_pairing": ([C.c_int], None), "fb_set_passkey": ([C.c_int32], None), "fb_set_utc": ([C.c_uint32], None), "fb_set_bonded": ([C.c_uint8], None),
+    "fb_bond": ([C.c_size_t, C.POINTER(C.c_uint32), C.c_char_p, C.c_size_t, C.POINTER(C.c_int)], C.c_int),
     "fb_set_rtc": ([C.c_int, C.c_uint32], None), "fb_rtc_utc": ([], C.c_uint32),
     "fb_set_climate": ([C.c_int, C.c_int, C.c_int16, C.c_uint16], None),
     "fb_set_storage_total": ([C.c_uint32], None), "fb_storage_budget": ([C.c_int32], None),
@@ -204,6 +205,17 @@ class Native:
 
     def android_remove(self, key: str) -> int:
         return self.lib.fb_android_remove(_enc(key))
+
+    def bonds(self) -> list[tuple[int, str, bool]]:
+        """(id, name, this link) per simulated bond."""
+        out = []
+        i = 0
+        while True:
+            bid, name, this = C.c_uint32(), C.create_string_buffer(64), C.c_int()
+            if not self.lib.fb_bond(i, C.byref(bid), name, len(name), C.byref(this)):
+                return out
+            out.append((bid.value, _s(name.value), bool(this.value)))
+            i += 1
 
     def wifi_network(self) -> tuple[str, str]:
         ssid, pw = C.create_string_buffer(64), C.create_string_buffer(64)

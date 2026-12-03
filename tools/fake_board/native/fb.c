@@ -81,6 +81,9 @@ static struct {
     char wifi_profiles[3][33];
     uint8_t wifi_profile_count;
     uint8_t bonded;                  /* bonded phones: the Paper's settings page lists them (PLAN D97) */
+    uint32_t bond_ids[CORE_BONDS_MAX]; /* their ids, oldest first; the first is the client's (protocol.md 10) */
+    uint32_t next_bond_id;
+    bool drop_after_write;           /* BOND_FORGET of the client's bond: close the link after the response */
 } fb;
 
 /* ---------------------------------------------------------------- queues */
@@ -186,8 +189,14 @@ static void refresh_info(void)
     memset(&i, 0, sizeof(i));
     i.n_phones = fb.bonded > UI_PHONES_MAX ? (uint8_t)UI_PHONES_MAX : fb.bonded;
     i.phone_connected[0] = fb.connected && i.n_phones > 0;
-    i.n_networks = fb.wifi_profile_count;
-    memcpy(i.networks, fb.wifi_profiles, sizeof(i.networks));
+    for (size_t k = 0; k < i.n_phones; k++) {
+        i.phone_id[k] = fb.bond_ids[k];
+        snprintf(i.phone_name[k], sizeof(i.phone_name[k]), "%s", core_bond_name(&fb.core, fb.bond_ids[k]));
+    }
+    i.n_networks = fb.wifi_profile_count; /* most recently used first, as the firmware lists them */
+    for (size_t k = 0; k < fb.wifi_profile_count; k++) {
+        memcpy(i.networks[k], fb.wifi_profiles[fb.wifi_profile_count - 1u - k], sizeof(i.networks[k]));
+    }
     snprintf(i.firmware, sizeof(i.firmware), "%.31s", fb.version);
     snprintf(i.device, sizeof(i.device), "%s", fb.device_name);
     snprintf(i.board, sizeof(i.board), "%s", "fake_epaper_154");
@@ -260,6 +269,65 @@ static proto_status_t cb_wifi_set(void *ctx, const uint8_t *ssid, size_t ssid_le
     }
     refresh_info();
     return PROTO_OK;
+}
+
+static const char *cb_wifi_network(void *ctx, size_t i)
+{
+    (void)ctx;
+    return i < fb.wifi_profile_count ? fb.wifi_profiles[fb.wifi_profile_count - 1u - i] : NULL;
+}
+
+/* ---------------------------------------------------------------- bonds (protocol.md 5 and 10) */
+
+static void bonds_set_count(uint8_t n)
+{
+    n = n > CORE_BONDS_MAX ? (uint8_t)CORE_BONDS_MAX : n;
+    while (fb.bonded < n) { /* a phone bonds: a new id */
+        fb.bond_ids[fb.bonded++] = fb.next_bond_id++;
+    }
+    while (fb.bonded > n) { /* the newest go first, so the client keeps its bond */
+        fb.bond_ids[--fb.bonded] = 0;
+    }
+    core_set_bonded_count(&fb.core, fb.bonded);
+    core_bonds_changed(&fb.core);
+}
+
+static bool bonds_remove(uint32_t id)
+{
+    for (size_t k = 0; k < fb.bonded; k++) {
+        if (fb.bond_ids[k] == id) {
+            memmove(&fb.bond_ids[k], &fb.bond_ids[k + 1], (fb.bonded - k - 1u) * sizeof(fb.bond_ids[0]));
+            fb.bond_ids[--fb.bonded] = 0;
+            if (k == 0 && fb.connected) {
+                fb.drop_after_write = true; /* the client's own bond */
+            }
+            core_set_bonded_count(&fb.core, fb.bonded);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool cb_bonds(void *ctx, core_bond_t *out, size_t max, size_t *n)
+{
+    (void)ctx;
+    *n = 0;
+    for (size_t k = 0; k < fb.bonded && *n < max; k++, (*n)++) {
+        out[k] = (core_bond_t){.id = fb.bond_ids[k], .this_link = k == 0 && fb.connected};
+    }
+    return true;
+}
+
+static proto_status_t cb_bond_forget(void *ctx, uint32_t id)
+{
+    (void)ctx;
+    return bonds_remove(id) ? PROTO_OK : PROTO_NOT_FOUND;
+}
+
+static void cb_bonds_changed(void *ctx)
+{
+    (void)ctx;
+    refresh_info();
 }
 
 /* XFER_FINISH of a clock face: parsed under the board's rules, like the firmware does (ui_face_check). */
@@ -379,7 +447,9 @@ static void boot(bool image_pending_verify)
         .now_ms = cb_now_ms, .read_battery = fb.bat_reader ? cb_battery : NULL, .battery_poll_ms = 1000,
         .apps_flush_ms = 60000,
         .notify = cb_notify, .on_notif = cb_notif, .on_config = cb_config, .on_setting = cb_setting, .on_ota = cb_ota,
-        .on_asset = cb_asset, .check_asset = cb_check_asset, .builtin_face = cb_builtin_face, .wifi_set = cb_wifi_set, .ctx = NULL};
+        .on_asset = cb_asset, .check_asset = cb_check_asset, .builtin_face = cb_builtin_face, .wifi_set = cb_wifi_set,
+        .wifi_network = cb_wifi_network, .bonds = cb_bonds, .bond_forget = cb_bond_forget, .on_bonds = cb_bonds_changed,
+        .ctx = NULL};
 #ifdef FB_WITH_SIM
     /* identity, display and battery come from the simulated board through board_api */
     const board_profile_t *b = board_get();
@@ -406,9 +476,13 @@ static void boot(bool image_pending_verify)
     fb.params.ctx = b->ctx;
     /* the callbacks above ignore ctx; the battery reader and the RTC get the board's */
 #endif
+    fb.params.features |= PROTO_FEATURES_BONDS; /* the firmware's app glue adds it on every board */
     fb.ota_pct = -1;
     fb.reboot_pending = fb.rollback_pending = false;
     fb.powered = true;
+    if (fb.next_bond_id == 0) {
+        fb.next_bond_id = 0x0FB00001u;
+    }
     core_init(&fb.core, &fb.params);
     if (fb.params.features & PROTO_FEATURES_WIFI) { /* what the firmware reports at boot */
         core_set_wifi_status(&fb.core, fb.wifi_ssid[0] ? PROTO_WIFI_STATE_IDLE : PROTO_WIFI_STATE_UNCONFIGURED,
@@ -521,6 +595,8 @@ int fb_init(uint32_t storage_total, uint32_t fw_slot, const char *version, int a
     sim_reset();
 #endif
     boot(false);
+    bonds_set_count(1); /* the client's bond: connecting over TCP is connecting and bonding (protocol.md 10) */
+    refresh_info();
     return 0;
 }
 
@@ -592,6 +668,11 @@ void fb_write(uint8_t chr, const uint8_t *data, size_t len)
 {
     if (fb.connected) {
         core_write(&fb.core, chr, data, len);
+        if (fb.drop_after_write) { /* the response is queued first; the Python side sends it, then closes */
+            fb.drop_after_write = false;
+            drop_link(true);
+            refresh_info();
+        }
     }
 }
 
@@ -685,9 +766,19 @@ void fb_set_passkey(int32_t passkey)
 }
 void fb_set_bonded(uint8_t n)
 {
-    fb.bonded = n;
-    core_set_bonded_count(&fb.core, n);
+    bonds_set_count(n);
     refresh_info();
+}
+
+int fb_bond(size_t i, uint32_t *id, char *name, size_t cap, int *this_link)
+{
+    if (i >= fb.bonded) {
+        return 0;
+    }
+    *id = fb.bond_ids[i];
+    snprintf(name, cap, "%s", core_bond_name(&fb.core, fb.bond_ids[i]));
+    *this_link = i == 0 && fb.connected;
+    return 1;
 }
 
 void fb_set_storage_total(uint32_t total)
@@ -914,10 +1005,13 @@ static void on_ui_action(void *ctx, ui_action_t a, uint32_t arg)
     case UI_ACTION_INFO_REFRESH:
         refresh_info();
         break;
-    case UI_ACTION_FORGET_PHONE:
-        if (fb.bonded > 0) {
-            fb.bonded--;
-            core_set_bonded_count(&fb.core, fb.bonded);
+    case UI_ACTION_FORGET_PHONE: /* the board's own list: like the firmware, by the row's bond */
+        if (arg < fb.bonded && bonds_remove(fb.bond_ids[arg])) {
+            core_bonds_changed(&fb.core);
+            if (fb.drop_after_write) {
+                fb.drop_after_write = false;
+                drop_link(true);
+            }
         }
         refresh_info();
         break;

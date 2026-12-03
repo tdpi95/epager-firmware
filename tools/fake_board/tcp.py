@@ -86,5 +86,7 @@ class TcpServer:
             pass
         finally:
             self.board.disconnect(link)
+            if link.dropped:  # the board closed the link: what it sent just before (a response) goes out first
+                await asyncio.sleep(0)
             writer.close()
             self.log(f"[tcp] disconnected {peer}")

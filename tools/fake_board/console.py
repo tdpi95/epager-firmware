@@ -59,7 +59,8 @@ HELP = """commands:
   self-check pass|fail                 self-check result of the next new image (fail = rollback)
   secure on|off                        treat the link as encrypted/bonded or not
   pairing on|off                       pairing mode
-  bonded N                             the number of bonded phones (the settings list lists them)
+  bonded N                             the number of bonded phones (the settings list lists them; default 1, the client's)
+  bonds                                list the bonds: id, the name the phone gave, the client's
   passkey NNNNNN|off                   show the code a pairing phone asks for
   disconnect                           drop the link (out of range)
   reboot                               reset / power cut (RAM lost, storage kept)
@@ -233,6 +234,10 @@ def run_command(board: FakeBoard, line: str, out: Callable[[str], None] = print)
             board.set_secure(pos[0] == "on")
         elif cmd == "bonded":
             board.set_bonded(int(pos[0]))
+        elif cmd == "bonds":
+            rows = board.bonds()
+            out("\n".join(f"  {bid:08x} {name or '-'}{' (this client)' if this else ''}" for bid, name, this in rows)
+                if rows else "no bonds")
         elif cmd == "pairing":
             board.set_pairing(pos[0] == "on")
         elif cmd == "passkey":

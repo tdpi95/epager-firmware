@@ -183,6 +183,11 @@ class FakeBoard:
         """The number of bonded phones (the Paper's settings page lists them)."""
         self._call(self.n.set_bonded, n)
 
+    def bonds(self) -> list[tuple[int, str, bool]]:
+        """The simulated bonds: (id, the name the phone gave, whether it is the client's), oldest first."""
+        with self.lock:
+            return self.n.bonds()
+
     def set_passkey(self, passkey: int | None) -> None:
         """The code a pairing phone asks for, shown on the screen (None: pairing finished)."""
         self._call(self.n.set_passkey, -1 if passkey is None else passkey)
