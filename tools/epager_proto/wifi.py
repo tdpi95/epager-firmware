@@ -31,3 +31,13 @@ def profiles_after(fields: dict, before: list[str]) -> list[str]:
         names.pop(0)
     names.append(name)
     return names
+
+
+def list_status(has_wifi: bool) -> str:
+    """Status a board answers to WIFI_LIST (since 0.19.0)."""
+    return "OK" if has_wifi else "UNSUPPORTED"
+
+
+def listed(profiles: list[str]) -> list[str]:
+    """WIFI_LIST's ssids for a least-to-most recently used profile list: most recently used first."""
+    return list(reversed(profiles))

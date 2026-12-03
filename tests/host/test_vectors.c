@@ -533,11 +533,135 @@ static void test_wifi_set(void)
                 }
             }
         }
+        /* WIFI_LIST (0.19.0) after every case: exactly the expected answer */
+        const uint8_t list_req[] = {PROTO_MAJOR, PROTO_MSG_WIFI_LIST, 0x07, 0x00};
+        uint8_t want[BUF];
+        proto_writer_t w;
+        proto_writer_init(&w, want, sizeof(want));
+        proto_w_header(&w, PROTO_MSG_WIFI_LIST_RSP, 7);
+        proto_w_u8(&w, PROTO_TAG_WIFI_LIST_RSP_STATUS,
+                   strcmp(jstr(c, "list_expect"), "OK") == 0 ? PROTO_OK : PROTO_UNSUPPORTED);
+        const cJSON *ssid;
+        cJSON_ArrayForEach(ssid, cases_of(c, "listed_ssids")) {
+            proto_w_str(&w, PROTO_TAG_WIFI_LIST_RSP_SSID, ssid->valuestring);
+        }
+        xcore_send(x, CORE_CHR_CONFIG, list_req, sizeof(list_req));
+        n = xcore_messages(x, m, 4);
+        if (n != 1 || m[0].len != w.len || memcmp(m[0].m, want, w.len) != 0) {
+            CASE_FAIL(name, "WIFI_LIST: %d messages, %zu bytes, want %zu", n, n ? m[0].len : 0, w.len);
+        }
         n_cases++;
     }
     xcore_free(x);
     cJSON_Delete(doc);
     TEST_ASSERT_GREATER_THAN(10, n_cases);
+    FINISH_CASES();
+}
+
+/* ---------------------------------------------------------------- bonds.json */
+
+static uint32_t hex_id(const char *s) { return (uint32_t)strtoul(s, NULL, 16); }
+
+static void test_bonds(void)
+{
+    cJSON *doc = load_vectors("bonds.json");
+    const cJSON *sc;
+    int n_steps = 0;
+    cJSON_ArrayForEach(sc, cases_of(doc, "scenarios")) {
+        const char *name = jstr(sc, "name");
+        xcore_t *x = xcore_new();
+        x->has_bonds = cJSON_IsTrue(cases_of(sc, "has_bonds"));
+        const cJSON *id;
+        cJSON_ArrayForEach(id, cases_of(sc, "bonds")) {
+            x->bond_ids[x->n_bonds++] = (uint32_t)id->valuedouble;
+        }
+        const cJSON *this_phone = cases_of(sc, "this_phone");
+        x->link_bond = cJSON_IsNumber(this_phone) ? (uint32_t)this_phone->valuedouble : 0;
+        xcore_reboot(x, false, true);
+        int k = 0;
+        const cJSON *st;
+        cJSON_ArrayForEach(st, cases_of(sc, "steps")) {
+            const uint32_t mutations = x->kv.mutations;
+            const cJSON *pf = cases_of(st, "platform_forget"), *pa = cases_of(st, "platform_add");
+            if (pf) {
+                const uint32_t gone = (uint32_t)pf->valuedouble;
+                for (size_t i = 0; i < x->n_bonds; i++) {
+                    if (x->bond_ids[i] == gone) {
+                        memmove(&x->bond_ids[i], &x->bond_ids[i + 1], (x->n_bonds - i - 1u) * sizeof(uint32_t));
+                        x->n_bonds--;
+                        break;
+                    }
+                }
+                if (x->link_bond == gone) {
+                    x->link_bond = 0;
+                    core_disconnect(&x->core);
+                }
+                core_bonds_changed(&x->core);
+            } else if (pa) {
+                x->bond_ids[x->n_bonds++] = (uint32_t)pa->valuedouble;
+                x->link_bond = (uint32_t)cases_of(st, "this_phone")->valuedouble;
+                core_connect(&x->core, 517, true);
+                core_bonds_changed(&x->core);
+            } else {
+                uint8_t req[BUF], want[BUF];
+                const size_t len = hex_decode(jstr(st, "hex"), req, sizeof(req));
+                const size_t wlen = hex_decode(jstr(st, "expect_hex"), want, sizeof(want));
+                xcore_send(x, CORE_CHR_CONFIG, req, len);
+                xcore_msg_t m[4];
+                const int n = xcore_messages(x, m, 4);
+                if (n != 1 || m[0].len != wlen || memcmp(m[0].m, want, wlen) != 0) {
+                    CASE_FAIL(name, "step %d (%s): %d messages, want %s", k, jstr(st, "request"), n,
+                              jstr(st, "expect_hex"));
+                }
+                if (x->link_dropped) { /* the platform ends the link once the response is out */
+                    x->link_dropped = false;
+                    core_disconnect(&x->core);
+                }
+            }
+            /* after the step: bonds, names, link, storage */
+            const cJSON *want_bonds = cases_of(st, "bonds_after");
+            bool ok = cJSON_GetArraySize(want_bonds) == (int)x->n_bonds;
+            for (int i = 0; ok && i < (int)x->n_bonds; i++) {
+                ok = (uint32_t)cJSON_GetArrayItem(want_bonds, i)->valuedouble == x->bond_ids[i];
+            }
+            if (!ok) {
+                CASE_FAIL(name, "step %d: %u bonds", k, x->n_bonds);
+            }
+            const cJSON *names = cases_of(st, "names_after");
+            int n_names = 0;
+            for (size_t i = 0; i < CORE_BONDS_MAX; i++) {
+                n_names += x->core.bond_names[i].id != 0;
+            }
+            if (n_names != cJSON_GetArraySize(names)) {
+                CASE_FAIL(name, "step %d: %d names stored", k, n_names);
+            }
+            const cJSON *nm;
+            cJSON_ArrayForEach(nm, names) {
+                if (strcmp(core_bond_name(&x->core, hex_id(nm->string)), nm->valuestring) != 0) {
+                    CASE_FAIL(name, "step %d: name of %s", k, nm->string);
+                }
+            }
+            if (x->core.connected != cJSON_IsTrue(cases_of(st, "link_after"))) {
+                CASE_FAIL(name, "step %d: link %d", k, x->core.connected);
+            }
+            if ((x->kv.mutations != mutations) != cJSON_IsTrue(cases_of(st, "stored"))) {
+                CASE_FAIL(name, "step %d: %u storage writes", k, (unsigned)(x->kv.mutations - mutations));
+            }
+            /* names survive a reboot */
+            core_bond_name_t before[CORE_BONDS_MAX];
+            memcpy(before, x->core.bond_names, sizeof(before));
+            const bool linked = x->core.connected;
+            xcore_reboot(x, false, linked);
+            if (memcmp(before, x->core.bond_names, sizeof(before)) != 0) {
+                CASE_FAIL(name, "step %d: names after a reboot", k);
+            }
+            k++;
+            n_steps++;
+        }
+        xcore_free(x);
+    }
+    cJSON_Delete(doc);
+    TEST_ASSERT_GREATER_THAN(15, n_steps);
     FINISH_CASES();
 }
 
@@ -664,6 +788,7 @@ int main(void)
     RUN_TEST(test_transfer_scenarios);
     RUN_TEST(test_dispatch);
     RUN_TEST(test_wifi_set);
+    RUN_TEST(test_bonds);
     RUN_TEST(test_app_icon_ids);
     RUN_TEST(test_icon_removal);
     return UNITY_END();

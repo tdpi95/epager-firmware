@@ -31,6 +31,13 @@ static const proto_field_desc_t proto_fields_key_status[] = {
 };
 const proto_struct_desc_t proto_struct_key_status = { "key_status", proto_fields_key_status, 2 };
 
+static const proto_field_desc_t proto_fields_bond_entry[] = {
+    { .name = "id", .tag = 1, .type = PROTO_FT_U32, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+    { .name = "name", .tag = 2, .type = PROTO_FT_STR, .flags = 0, .min_len = 1, .max_len = 32, .min = 0, .max = 0, .nested = NULL },
+    { .name = "this_phone", .tag = 3, .type = PROTO_FT_BOOL, .flags = 0, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+};
+const proto_struct_desc_t proto_struct_bond_entry = { "bond_entry", proto_fields_bond_entry, 3 };
+
 static const proto_field_desc_t proto_fields_app_entry[] = {
     { .name = "app_id", .tag = 1, .type = PROTO_FT_STR, .flags = PROTO_F_REQUIRED, .min_len = 1, .max_len = 64, .min = 0, .max = 0, .nested = NULL },
     { .name = "name", .tag = 2, .type = PROTO_FT_TEXT, .flags = 0, .min_len = 0, .max_len = 64, .min = 0, .max = 0, .nested = NULL },
@@ -176,6 +183,26 @@ static const proto_field_desc_t proto_fields_msg_WIFI_SET[] = {
     { .name = "forget", .tag = 3, .type = PROTO_FT_BOOL, .flags = 0, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
 };
 static const proto_field_desc_t proto_fields_msg_WIFI_SET_RSP[] = {
+    { .name = "status", .tag = 1, .type = PROTO_FT_U8, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+};
+static const proto_field_desc_t proto_fields_msg_WIFI_LIST_RSP[] = {
+    { .name = "status", .tag = 1, .type = PROTO_FT_U8, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+    { .name = "ssid", .tag = 2, .type = PROTO_FT_STR, .flags = PROTO_F_REPEATED, .min_len = 1, .max_len = 32, .min = 0, .max = 0, .nested = NULL },
+};
+static const proto_field_desc_t proto_fields_msg_BONDS_LIST_RSP[] = {
+    { .name = "status", .tag = 1, .type = PROTO_FT_U8, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+    { .name = "bond", .tag = 2, .type = PROTO_FT_STRUCT, .flags = PROTO_F_REPEATED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = &proto_struct_bond_entry },
+};
+static const proto_field_desc_t proto_fields_msg_BOND_FORGET[] = {
+    { .name = "id", .tag = 1, .type = PROTO_FT_U32, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+};
+static const proto_field_desc_t proto_fields_msg_BOND_FORGET_RSP[] = {
+    { .name = "status", .tag = 1, .type = PROTO_FT_U8, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
+};
+static const proto_field_desc_t proto_fields_msg_BOND_SET_NAME[] = {
+    { .name = "name", .tag = 1, .type = PROTO_FT_STR, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 32, .min = 0, .max = 0, .nested = NULL },
+};
+static const proto_field_desc_t proto_fields_msg_BOND_SET_NAME_RSP[] = {
     { .name = "status", .tag = 1, .type = PROTO_FT_U8, .flags = PROTO_F_REQUIRED, .min_len = 0, .max_len = 0, .min = 0, .max = 0, .nested = NULL },
 };
 static const proto_field_desc_t proto_fields_msg_APPS_LIST[] = {
@@ -352,9 +379,13 @@ const proto_msg_desc_t proto_messages[] = {
     { 0x12, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "CONFIG_RESET", NULL, 0 } },
     { 0x13, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "TIME_SYNC", proto_fields_msg_TIME_SYNC, 2 } },
     { 0x14, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "WIFI_SET", proto_fields_msg_WIFI_SET, 3 } },
+    { 0x15, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "WIFI_LIST", NULL, 0 } },
+    { 0x16, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "BONDS_LIST", NULL, 0 } },
+    { 0x17, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "BOND_FORGET", proto_fields_msg_BOND_FORGET, 1 } },
     { 0x18, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "APPS_LIST", proto_fields_msg_APPS_LIST, 2 } },
     { 0x19, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "APPS_SET_POLICY", proto_fields_msg_APPS_SET_POLICY, 1 } },
     { 0x1A, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "APPS_FORGET", proto_fields_msg_APPS_FORGET, 1 } },
+    { 0x1B, PROTO_KIND_REQUEST, PROTO_CHAN_CONFIG, { "BOND_SET_NAME", proto_fields_msg_BOND_SET_NAME, 1 } },
     { 0x20, PROTO_KIND_REQUEST, PROTO_CHAN_NOTIFICATION, { "NOTIF_POST", proto_fields_msg_NOTIF_POST, 10 } },
     { 0x21, PROTO_KIND_REQUEST, PROTO_CHAN_NOTIFICATION, { "NOTIF_REMOVE", proto_fields_msg_NOTIF_REMOVE, 1 } },
     { 0x22, PROTO_KIND_REQUEST, PROTO_CHAN_NOTIFICATION, { "NOTIF_CLEAR", NULL, 0 } },
@@ -378,9 +409,13 @@ const proto_msg_desc_t proto_messages[] = {
     { 0x92, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "CONFIG_RESET_RSP", proto_fields_msg_CONFIG_RESET_RSP, 2 } },
     { 0x93, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "TIME_SYNC_RSP", proto_fields_msg_TIME_SYNC_RSP, 1 } },
     { 0x94, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "WIFI_SET_RSP", proto_fields_msg_WIFI_SET_RSP, 1 } },
+    { 0x95, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "WIFI_LIST_RSP", proto_fields_msg_WIFI_LIST_RSP, 2 } },
+    { 0x96, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "BONDS_LIST_RSP", proto_fields_msg_BONDS_LIST_RSP, 2 } },
+    { 0x97, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "BOND_FORGET_RSP", proto_fields_msg_BOND_FORGET_RSP, 1 } },
     { 0x98, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "APPS_LIST_RSP", proto_fields_msg_APPS_LIST_RSP, 3 } },
     { 0x99, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "APPS_SET_POLICY_RSP", proto_fields_msg_APPS_SET_POLICY_RSP, 2 } },
     { 0x9A, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "APPS_FORGET_RSP", proto_fields_msg_APPS_FORGET_RSP, 2 } },
+    { 0x9B, PROTO_KIND_RESPONSE, PROTO_CHAN_CONFIG, { "BOND_SET_NAME_RSP", proto_fields_msg_BOND_SET_NAME_RSP, 1 } },
     { 0xA0, PROTO_KIND_RESPONSE, PROTO_CHAN_NOTIFICATION, { "NOTIF_POST_RSP", proto_fields_msg_NOTIF_POST_RSP, 3 } },
     { 0xA1, PROTO_KIND_RESPONSE, PROTO_CHAN_NOTIFICATION, { "NOTIF_REMOVE_RSP", proto_fields_msg_NOTIF_REMOVE_RSP, 1 } },
     { 0xA2, PROTO_KIND_RESPONSE, PROTO_CHAN_NOTIFICATION, { "NOTIF_CLEAR_RSP", proto_fields_msg_NOTIF_CLEAR_RSP, 1 } },

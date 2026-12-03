@@ -130,6 +130,31 @@
       ],
       "description": "Per-key result of CONFIG_SET."
     },
+    "bond_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "Non-zero; stable while the bond exists, across reboots. Not the phone's address."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name the phone gave with BOND_SET_NAME; absent when none.; str: max 32 UTF-8 bytes; min 1 bytes"
+        },
+        "this_phone": {
+          "type": "boolean",
+          "description": "True for the phone on this link."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "A bonded phone (since 0.19.0)."
+    },
     "app_entry": {
       "type": "object",
       "additionalProperties": false,

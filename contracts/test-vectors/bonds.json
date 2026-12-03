@@ -1,0 +1,352 @@
+{
+ "contract_version": "0.19.0",
+ "description": "Paired phones (protocol.md 5, since 0.19.0). Each scenario starts a board with the bond ids 'bonds' (in the platform's order; 'this_phone' is the bond on the link, null = none) and no names. Steps run in order: a request ('hex') that the board answers with exactly 'expect_hex', or a change the platform makes by itself ('platform_forget': that bond is gone; 'platform_add': a phone bonded and is on the link as 'this_phone'). After each step: the bonds, the stored names (keyed by the id in hex), whether the link is up (BOND_FORGET of this phone ends it after the response) and 'stored': whether the board wrote its name table (the same name again writes nothing).",
+ "scope": "board",
+ "scenarios": [
+  {
+   "name": "named_phone",
+   "description": "Name this phone, list, forget another phone, rename, forget this phone",
+   "has_bonds": true,
+   "bonds": [
+    439041101,
+    725372254,
+    1011703407
+   ],
+   "this_phone": 725372254,
+   "steps": [
+    {
+     "request": "BONDS_LIST",
+     "hex": "00160100",
+     "expect_hex": "00960100010100000207000104004d3c2b1a020b000104005e4d3c2b030100010207000104006f5e4d3c",
+     "expect": "OK",
+     "bonds_after": [
+      439041101,
+      725372254,
+      1011703407
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0200011300506978656c20382063e1bba761205068c3ba63",
+     "expect_hex": "009b020001010000",
+     "expect": "OK",
+     "bonds_after": [
+      439041101,
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel 8 của Phúc"
+     },
+     "link_after": true,
+     "stored": true
+    },
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0300011300506978656c20382063e1bba761205068c3ba63",
+     "expect_hex": "009b030001010000",
+     "expect": "OK",
+     "bonds_after": [
+      439041101,
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel 8 của Phúc"
+     },
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BONDS_LIST",
+     "hex": "00160400",
+     "expect_hex": "00960400010100000207000104004d3c2b1a0221000104005e4d3c2b021300506978656c20382063e1bba761205068c3ba63030100010207000104006f5e4d3c",
+     "expect": "OK",
+     "bonds_after": [
+      439041101,
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel 8 của Phúc"
+     },
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_FORGET",
+     "hex": "001705000104000df0ad0b",
+     "expect_hex": "0097050001010018",
+     "expect": "NOT_FOUND",
+     "bonds_after": [
+      439041101,
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel 8 của Phúc"
+     },
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_FORGET",
+     "hex": "001706000104004d3c2b1a",
+     "expect_hex": "0097060001010000",
+     "expect": "OK",
+     "bonds_after": [
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel 8 của Phúc"
+     },
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BONDS_LIST",
+     "hex": "00160700",
+     "expect_hex": "00960700010100000221000104005e4d3c2b021300506978656c20382063e1bba761205068c3ba63030100010207000104006f5e4d3c",
+     "expect": "OK",
+     "bonds_after": [
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel 8 của Phúc"
+     },
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0800010000",
+     "expect_hex": "009b080001010000",
+     "expect": "OK",
+     "bonds_after": [
+      725372254,
+      1011703407
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": true
+    },
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0900010000",
+     "expect_hex": "009b090001010000",
+     "expect": "OK",
+     "bonds_after": [
+      725372254,
+      1011703407
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0a00010500506978656c",
+     "expect_hex": "009b0a0001010000",
+     "expect": "OK",
+     "bonds_after": [
+      725372254,
+      1011703407
+     ],
+     "names_after": {
+      "2b3c4d5e": "Pixel"
+     },
+     "link_after": true,
+     "stored": true
+    },
+    {
+     "request": "BOND_FORGET",
+     "hex": "00170b000104005e4d3c2b",
+     "expect_hex": "00970b0001010000",
+     "expect": "OK",
+     "bonds_after": [
+      1011703407
+     ],
+     "names_after": {},
+     "link_after": false,
+     "stored": true
+    }
+   ]
+  },
+  {
+   "name": "name_goes_with_the_bond",
+   "description": "A bond the board drops by itself takes its name along; a phone that bonds again under the same id has no name",
+   "has_bonds": true,
+   "bonds": [
+    439041101,
+    725372254
+   ],
+   "this_phone": 439041101,
+   "steps": [
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0c000106005461626c6574",
+     "expect_hex": "009b0c0001010000",
+     "expect": "OK",
+     "bonds_after": [
+      439041101,
+      725372254
+     ],
+     "names_after": {
+      "1a2b3c4d": "Tablet"
+     },
+     "link_after": true,
+     "stored": true
+    },
+    {
+     "platform_forget": 439041101,
+     "bonds_after": [
+      725372254
+     ],
+     "names_after": {},
+     "link_after": false,
+     "stored": true
+    },
+    {
+     "platform_add": 439041101,
+     "this_phone": 439041101,
+     "bonds_after": [
+      725372254,
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BONDS_LIST",
+     "hex": "00160d00",
+     "expect_hex": "00960d00010100000207000104005e4d3c2b020b000104004d3c2b1a03010001",
+     "expect": "OK",
+     "bonds_after": [
+      725372254,
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    }
+   ]
+  },
+  {
+   "name": "unbonded_link",
+   "description": "A link without a bond (non-BLE transports)",
+   "has_bonds": true,
+   "bonds": [
+    439041101
+   ],
+   "this_phone": null,
+   "steps": [
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b0e000106004c6170746f70",
+     "expect_hex": "009b0e0001010018",
+     "expect": "NOT_FOUND",
+     "bonds_after": [
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BONDS_LIST",
+     "hex": "00160f00",
+     "expect_hex": "00960f00010100000207000104004d3c2b1a",
+     "expect": "OK",
+     "bonds_after": [
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    }
+   ]
+  },
+  {
+   "name": "no_bonds",
+   "description": "Nothing bonded",
+   "has_bonds": true,
+   "bonds": [],
+   "this_phone": null,
+   "steps": [
+    {
+     "request": "BONDS_LIST",
+     "hex": "00161000",
+     "expect_hex": "0096100001010000",
+     "expect": "OK",
+     "bonds_after": [],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_FORGET",
+     "hex": "001711000104004d3c2b1a",
+     "expect_hex": "0097110001010018",
+     "expect": "NOT_FOUND",
+     "bonds_after": [],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    }
+   ]
+  },
+  {
+   "name": "no_bonds_feature",
+   "description": "A board without the bonds feature",
+   "has_bonds": false,
+   "bonds": [
+    439041101
+   ],
+   "this_phone": 439041101,
+   "steps": [
+    {
+     "request": "BONDS_LIST",
+     "hex": "00161200",
+     "expect_hex": "0096120001010019",
+     "expect": "UNSUPPORTED",
+     "bonds_after": [
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_SET_NAME",
+     "hex": "001b1300010500506978656c",
+     "expect_hex": "009b130001010019",
+     "expect": "UNSUPPORTED",
+     "bonds_after": [
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    },
+    {
+     "request": "BOND_FORGET",
+     "hex": "001714000104004d3c2b1a",
+     "expect_hex": "0097140001010019",
+     "expect": "UNSUPPORTED",
+     "bonds_after": [
+      439041101
+     ],
+     "names_after": {},
+     "link_after": true,
+     "stored": false
+    }
+   ]
+  }
+ ]
+}

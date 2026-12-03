@@ -39,6 +39,13 @@ typedef struct {
     char wifi_profiles[3][CORE_SSID_MAX + 1];       /* least to most recently saved/used */
     uint8_t wifi_profile_count;
     int wifi_sets;
+    bool has_bonds;            /* the bonds feature (0.19.0) */
+    bool bonds_unknown;        /* the platform cannot tell its bonds now */
+    uint32_t bond_ids[CORE_BONDS_MAX]; /* the platform's bonds, in its order */
+    uint8_t n_bonds;
+    uint32_t link_bond;        /* the bond on the link, 0 = none */
+    bool link_dropped;         /* BOND_FORGET of the link's bond: the platform ends the link */
+    int n_bond_forgets, n_on_bonds;
     /* RAM */
     npipe_slot_t slots[8];
     npipe_app_t apps[16];

@@ -65,7 +65,7 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 4294967295,
-              "description": "bitmask features: bit 0 ancs, bit 1 android_notifications, bit 2 assets, bit 3 ota, bit 4 battery, bit 5 rtc, bit 6 animation, bit 9 touch, bit 10 buttons, bit 11 climate, bit 12 weather, bit 13 wifi"
+              "description": "bitmask features: bit 0 ancs, bit 1 android_notifications, bit 2 assets, bit 3 ota, bit 4 battery, bit 5 rtc, bit 6 animation, bit 9 touch, bit 10 buttons, bit 11 climate, bit 12 weather, bit 13 wifi, bit 14 bonds"
             },
             "transports": {
               "type": "integer",

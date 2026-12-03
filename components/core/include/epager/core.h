@@ -32,6 +32,20 @@ typedef enum {
     CORE_CHR_STATUS = 5,
 } core_chr_t;
 
+/* A bonded phone as the platform knows it (protocol.md 5, Paired phones). */
+#define CORE_BONDS_MAX 4u        /* bonds the core keeps names for (the board keeps three, PLAN) */
+#define CORE_BOND_NAME_MAX 32u   /* BOND_SET_NAME bytes */
+#define CORE_BOND_NAMES_KEY "bond_names" /* kv_cfg key of the name table */
+typedef struct {
+    uint32_t id;    /* non-zero, stable while the bond exists */
+    bool this_link; /* the phone on the link now */
+} core_bond_t;
+
+typedef struct {
+    uint32_t id;                         /* 0: a free entry */
+    char name[CORE_BOND_NAME_MAX + 1];   /* zero-padded, so tables compare with memcmp */
+} core_bond_name_t;
+
 /* What the phone changed on the board (core_params_t.on_setting). */
 typedef enum { CORE_SETTING_CONFIG = 0, CORE_SETTING_WIFI } core_setting_t;
 
@@ -91,6 +105,15 @@ typedef struct {
      * status for the response (e.g. PROTO_INTERNAL if it cannot be stored). */
     proto_status_t (*wifi_set)(void *ctx, const uint8_t *ssid, size_t ssid_len, const uint8_t *pw, size_t pw_len,
                                bool forget);
+    /* Boards with the wifi feature (WIFI_LIST, 0.19.0): the i-th saved network's name, most recently used first,
+     * reflecting every wifi_set that returned PROTO_OK; NULL past the last. NULL callback: an empty list. */
+    const char *(*wifi_network)(void *ctx, size_t i);
+    /* Boards with the bonds feature (0.19.0): the bonded phones in the platform's order (at most max) in out, their
+     * number in *n. False when the platform cannot tell now (the radio is off): nothing is pruned then. */
+    bool (*bonds)(void *ctx, core_bond_t *out, size_t max, size_t *n);
+    /* Forget bond `id`, which the core found in `bonds` (its name is the core's). When it is the phone on the link,
+     * the platform ends the link after this response has gone out. Returns PROTO_OK or an error status. */
+    proto_status_t (*bond_forget)(void *ctx, uint32_t id);
 
     /* outputs */
     void (*notify)(void *ctx, uint8_t chr, const uint8_t *val, size_t len); /* one notification value */
@@ -99,6 +122,8 @@ typedef struct {
     /* The phone changed a setting: a CONFIG_SET that committed, or a WIFI_SET that stored a network (not
      * called for the board's own config writes). The UI may say so. NULL: nothing to do. */
     void (*on_setting)(void *ctx, core_setting_t kind);
+    /* A phone renamed itself or forgot a bond (BOND_SET_NAME, BOND_FORGET): the UI's list of phones is stale. */
+    void (*on_bonds)(void *ctx);
     void (*on_ota)(void *ctx, const xfer_ota_event_t *ev);   /* reboot, mark valid, rollback, progress */
     void (*on_asset)(void *ctx, uint8_t asset_type);         /* asset installed or deleted (the UI re-reads it) */
     /* Content check of an asset at XFER_FINISH (xfer_params_t.check_asset): clock faces are parsed here. NULL: none. */
@@ -147,6 +172,8 @@ typedef struct {
     bool clock_set, time_synced;
     uint32_t utc_base, ms_base, time_sync_ms;
     uint32_t last_battery_ms, last_flush_ms;
+
+    core_bond_name_t bond_names[CORE_BONDS_MAX]; /* stored under CORE_BOND_NAMES_KEY in kv_cfg */
 } core_t;
 
 /* Load config, seen apps and the transfer journal; first battery read. Call core_boot() next. */
@@ -172,6 +199,11 @@ void core_tick(core_t *c);
 void core_poll_battery(core_t *c);
 void core_set_pairing_mode(core_t *c, bool on);
 void core_set_bonded_count(core_t *c, uint8_t n);
+/* The platform's bond list changed (a phone bonded, or a bond was dropped on the board or replaced): names of bonds
+ * that are gone are erased. Call after core_set_bonded_count. */
+void core_bonds_changed(core_t *c);
+/* The name a phone gave its bond with BOND_SET_NAME, "" when none. */
+const char *core_bond_name(const core_t *c, uint32_t id);
 /* Wi-Fi and weather states for DEVICE_STATUS (sent only with the wifi / weather features). ssid NULL or
  * empty = no network stored. A WIFI_SET that succeeds sets the name and `idle` (or `unconfigured` when
  * forgotten) by itself; the platform reports what happens next. */

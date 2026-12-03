@@ -165,6 +165,95 @@ static void test_wifi_and_weather_status(void)
     ASSERT_CONTAINS(msg_at(0, NULL), "\"wifi_ssid\":\"0123456789abcdef0123456789abcdef\"");
 }
 
+/* Paired phones (0.19.0): the cases bonds.json does not cover. */
+static void bonds_board(void)
+{
+    x->has_bonds = true;
+    x->bond_ids[0] = 0x11u;
+    x->bond_ids[1] = 0x22u;
+    x->n_bonds = 2;
+    x->link_bond = 0x22u;
+    xcore_reboot(x, false, true);
+}
+
+static void test_bond_name_storage_failure_keeps_the_old_name(void)
+{
+    bonds_board();
+    xcore_send_json(x, CORE_CHR_CONFIG, "{\"type\":\"BOND_SET_NAME\",\"req_id\":1,\"fields\":{\"name\":\"Pixel\"}}");
+    ASSERT_CONTAINS(msg_at(0, NULL), "\"status\":0");
+    TEST_ASSERT_EQUAL_INT(1, x->n_on_bonds);
+    int32_t power = 0; /* the next write fails */
+    x->kv.power = &power;
+    xcore_send_json(x, CORE_CHR_CONFIG, "{\"type\":\"BOND_SET_NAME\",\"req_id\":2,\"fields\":{\"name\":\"Tablet\"}}");
+    ASSERT_CONTAINS(msg_at(0, NULL), "\"type\":\"BOND_SET_NAME_RSP\",\"req_id\":2,\"fields\":{\"status\":27}");
+    TEST_ASSERT_EQUAL_STRING("Pixel", core_bond_name(&x->core, 0x22u));
+    TEST_ASSERT_EQUAL_INT(1, x->n_on_bonds);
+    x->kv.power = NULL;
+    xcore_reboot(x, false, true);
+    TEST_ASSERT_EQUAL_STRING("Pixel", core_bond_name(&x->core, 0x22u));
+}
+
+static void test_bonds_unknown_answers_busy_and_keeps_names(void)
+{
+    bonds_board();
+    xcore_send_json(x, CORE_CHR_CONFIG, "{\"type\":\"BOND_SET_NAME\",\"req_id\":1,\"fields\":{\"name\":\"Pixel\"}}");
+    x->bonds_unknown = true; /* the radio is off: the platform cannot tell */
+    core_bonds_changed(&x->core);
+    TEST_ASSERT_EQUAL_STRING("Pixel", core_bond_name(&x->core, 0x22u));
+    xcore_send_json(x, CORE_CHR_CONFIG, "{\"type\":\"BONDS_LIST\",\"req_id\":2}");
+    ASSERT_CONTAINS(msg_at(0, NULL), "\"fields\":{\"status\":14}"); /* BUSY */
+    x->bonds_unknown = false;
+    x->n_bonds = 1; /* the phone with the name is gone */
+    core_bonds_changed(&x->core);
+    TEST_ASSERT_EQUAL_STRING("", core_bond_name(&x->core, 0x22u));
+}
+
+static void test_bond_names_damaged_table_is_dropped(void)
+{
+    bonds_board();
+    const uint8_t bad[][12] = {
+        {2, 1, 0x22, 0, 0, 0, 1, 'A'},                  /* unknown version */
+        {1, 5, 0x22, 0, 0, 0, 1, 'A'},                  /* more names than a board keeps */
+        {1, 1, 0x22, 0, 0, 0, 9, 'A'},                  /* name runs past the end */
+        {1, 1, 0, 0, 0, 0, 1, 'A'},                     /* id 0 */
+        {1, 1, 0x22, 0, 0, 0, 1, 0xFF},                 /* not UTF-8 */
+        {1, 2, 0x22, 0, 0, 0, 1, 'A', 0x11, 0, 0},      /* second entry cut short */
+    };
+    const size_t len[] = {8, 8, 8, 8, 8, 11};
+    for (size_t i = 0; i < sizeof(len) / sizeof(len[0]); i++) {
+        TEST_ASSERT_EQUAL_INT(KV_OK, x->kv.iface.set(x->kv.iface.ctx, CORE_BOND_NAMES_KEY, bad[i], len[i]));
+        xcore_reboot(x, false, true);
+        for (size_t k = 0; k < CORE_BONDS_MAX; k++) {
+            TEST_ASSERT_EQUAL_UINT32(0, x->core.bond_names[k].id);
+        }
+    }
+    const uint8_t good[] = {1, 1, 0x22, 0, 0, 0, 1, 'A'};
+    TEST_ASSERT_EQUAL_INT(KV_OK, x->kv.iface.set(x->kv.iface.ctx, CORE_BOND_NAMES_KEY, good, sizeof(good)));
+    xcore_reboot(x, false, true);
+    TEST_ASSERT_EQUAL_STRING("A", core_bond_name(&x->core, 0x22u));
+}
+
+static void test_bond_forget_platform_error(void)
+{
+    bonds_board();
+    x->n_bonds = 2;
+    xcore_send_json(x, CORE_CHR_CONFIG, "{\"type\":\"BOND_FORGET\",\"req_id\":1,\"fields\":{\"id\":0}}");
+    ASSERT_CONTAINS(msg_at(0, NULL), "\"status\":24"); /* NOT_FOUND: id 0 is never a bond */
+    TEST_ASSERT_EQUAL_INT(0, x->n_bond_forgets);
+    /* the bonds messages belong to the Config characteristic */
+    xcore_send_json(x, CORE_CHR_NOTIFICATION, "{\"type\":\"BONDS_LIST\",\"req_id\":2}");
+    ASSERT_CONTAINS(msg_at(0, NULL), "\"type\":\"ERROR\"");
+}
+
+static void test_wifi_list_without_callback_is_empty(void)
+{
+    x->has_wifi = true;
+    xcore_reboot(x, false, true);
+    x->core.p.wifi_network = NULL;
+    xcore_send_json(x, CORE_CHR_CONFIG, "{\"type\":\"WIFI_LIST\",\"req_id\":1}");
+    ASSERT_CONTAINS(msg_at(0, NULL), "\"type\":\"WIFI_LIST_RSP\",\"req_id\":1,\"fields\":{\"status\":0}}");
+}
+
 static void test_wifi_set_platform_error_and_events(void)
 {
     x->has_wifi = true;
@@ -694,6 +783,11 @@ int main(void)
     RUN_TEST(test_device_status_on_change);
     RUN_TEST(test_wifi_and_weather_status);
     RUN_TEST(test_wifi_set_platform_error_and_events);
+    RUN_TEST(test_bond_name_storage_failure_keeps_the_old_name);
+    RUN_TEST(test_bonds_unknown_answers_busy_and_keeps_names);
+    RUN_TEST(test_bond_names_damaged_table_is_dropped);
+    RUN_TEST(test_bond_forget_platform_error);
+    RUN_TEST(test_wifi_list_without_callback_is_empty);
     RUN_TEST(test_on_setting_only_for_the_phone);
     RUN_TEST(test_no_device_status_for_notif_count);
     RUN_TEST(test_disconnected_sends_nothing);

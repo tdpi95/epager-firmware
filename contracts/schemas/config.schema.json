@@ -34,6 +34,30 @@
       "$ref": "#/$defs/WIFI_SET_RSP"
     },
     {
+      "$ref": "#/$defs/WIFI_LIST"
+    },
+    {
+      "$ref": "#/$defs/WIFI_LIST_RSP"
+    },
+    {
+      "$ref": "#/$defs/BONDS_LIST"
+    },
+    {
+      "$ref": "#/$defs/BONDS_LIST_RSP"
+    },
+    {
+      "$ref": "#/$defs/BOND_FORGET"
+    },
+    {
+      "$ref": "#/$defs/BOND_FORGET_RSP"
+    },
+    {
+      "$ref": "#/$defs/BOND_SET_NAME"
+    },
+    {
+      "$ref": "#/$defs/BOND_SET_NAME_RSP"
+    },
+    {
       "$ref": "#/$defs/CONFIG_CHANGED"
     }
   ],
@@ -415,6 +439,294 @@
         },
         "type": {
           "const": "WIFI_SET_RSP"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "status code: 0 OK, 1 UNKNOWN_MESSAGE, 2 MALFORMED, 3 UNSUPPORTED_VERSION, 4 MISSING_FIELD, 5 TOO_LARGE, 6 INVALID_UTF8, 7 INVALID_ID, 8 OUT_OF_RANGE, 9 UNKNOWN_KEY, 10 TYPE_MISMATCH, 11 READ_ONLY, 12 REVISION_CONFLICT, 13 INSUFFICIENT_SECURITY, 14 BUSY, 15 NO_SPACE, 16 BAD_OFFSET, 17 NO_SESSION, 18 CRC_MISMATCH, 19 HASH_MISMATCH, 20 SIGNATURE_INVALID, 21 IMAGE_INVALID, 22 LOW_BATTERY, 23 VERSION_REJECTED, 24 NOT_FOUND, 25 UNSUPPORTED, 26 SEGMENT_ERROR, 27 INTERNAL"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      }
+    },
+    "WIFI_LIST": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x15 request on config. Since 0.19.0: the names of the saved Wi-Fi networks (boards with the wifi feature).",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "WIFI_LIST"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      }
+    },
+    "WIFI_LIST_RSP": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x95 response on config.",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "WIFI_LIST_RSP"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "status code: 0 OK, 1 UNKNOWN_MESSAGE, 2 MALFORMED, 3 UNSUPPORTED_VERSION, 4 MISSING_FIELD, 5 TOO_LARGE, 6 INVALID_UTF8, 7 INVALID_ID, 8 OUT_OF_RANGE, 9 UNKNOWN_KEY, 10 TYPE_MISMATCH, 11 READ_ONLY, 12 REVISION_CONFLICT, 13 INSUFFICIENT_SECURITY, 14 BUSY, 15 NO_SPACE, 16 BAD_OFFSET, 17 NO_SESSION, 18 CRC_MISMATCH, 19 HASH_MISMATCH, 20 SIGNATURE_INVALID, 21 IMAGE_INVALID, 22 LOW_BATTERY, 23 VERSION_REJECTED, 24 NOT_FOUND, 25 UNSUPPORTED, 26 SEGMENT_ERROR, 27 INTERNAL"
+            },
+            "ssid": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Saved network names, most recently used first (at most three). Passwords are never listed.; str: max 32 UTF-8 bytes; min 1 bytes"
+              }
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      }
+    },
+    "BONDS_LIST": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x16 request on config. Since 0.19.0: the bonded phones (boards with the bonds feature).",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "BONDS_LIST"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      }
+    },
+    "BONDS_LIST_RSP": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x96 response on config.",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "BONDS_LIST_RSP"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "status code: 0 OK, 1 UNKNOWN_MESSAGE, 2 MALFORMED, 3 UNSUPPORTED_VERSION, 4 MISSING_FIELD, 5 TOO_LARGE, 6 INVALID_UTF8, 7 INVALID_ID, 8 OUT_OF_RANGE, 9 UNKNOWN_KEY, 10 TYPE_MISMATCH, 11 READ_ONLY, 12 REVISION_CONFLICT, 13 INSUFFICIENT_SECURITY, 14 BUSY, 15 NO_SPACE, 16 BAD_OFFSET, 17 NO_SESSION, 18 CRC_MISMATCH, 19 HASH_MISMATCH, 20 SIGNATURE_INVALID, 21 IMAGE_INVALID, 22 LOW_BATTERY, 23 VERSION_REJECTED, 24 NOT_FOUND, 25 UNSUPPORTED, 26 SEGMENT_ERROR, 27 INTERNAL"
+            },
+            "bond": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/$defs/bond_entry"
+              }
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      }
+    },
+    "BOND_FORGET": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x17 request on config. Since 0.19.0: forget a bonded phone (boards with the bonds feature).",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "BOND_FORGET"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "description": "A bond_entry id from BONDS_LIST."
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      }
+    },
+    "BOND_FORGET_RSP": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x97 response on config.",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "BOND_FORGET_RSP"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "status code: 0 OK, 1 UNKNOWN_MESSAGE, 2 MALFORMED, 3 UNSUPPORTED_VERSION, 4 MISSING_FIELD, 5 TOO_LARGE, 6 INVALID_UTF8, 7 INVALID_ID, 8 OUT_OF_RANGE, 9 UNKNOWN_KEY, 10 TYPE_MISMATCH, 11 READ_ONLY, 12 REVISION_CONFLICT, 13 INSUFFICIENT_SECURITY, 14 BUSY, 15 NO_SPACE, 16 BAD_OFFSET, 17 NO_SESSION, 18 CRC_MISMATCH, 19 HASH_MISMATCH, 20 SIGNATURE_INVALID, 21 IMAGE_INVALID, 22 LOW_BATTERY, 23 VERSION_REJECTED, 24 NOT_FOUND, 25 UNSUPPORTED, 26 SEGMENT_ERROR, 27 INTERNAL"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      }
+    },
+    "BOND_SET_NAME": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x1B request on config. Since 0.19.0: the name of the phone that sends it, shown on the board (boards with the bonds feature).",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "BOND_SET_NAME"
+        },
+        "req_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "UTF-8; empty = remove the name.; str: max 32 UTF-8 bytes"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "BOND_SET_NAME_RSP": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "fields"
+      ],
+      "description": "0x9B response on config.",
+      "properties": {
+        "ver": {
+          "const": 0
+        },
+        "type": {
+          "const": "BOND_SET_NAME_RSP"
         },
         "req_id": {
           "type": "integer",

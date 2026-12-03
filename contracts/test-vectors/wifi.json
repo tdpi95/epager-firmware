@@ -1,6 +1,6 @@
 {
- "contract_version": "0.18.0",
- "description": "Board rules for WIFI_SET after message validation (protocol.md 5, Wi-Fi and weather). On a secure link, a board with (has_wifi) or without the wifi feature answers WIFI_SET_RSP with 'expect'. Cases run in order on one board: after an OK, saved_ssids is the LRU-to-MRU profile list (at most three); DEVICE_STATUS.wifi_ssid is 'stored_ssid' when that operation selects a network (null = absent). The password is never readable.",
+ "contract_version": "0.19.0",
+ "description": "Board rules for WIFI_SET after message validation (protocol.md 5, Wi-Fi and weather). On a secure link, a board with (has_wifi) or without the wifi feature answers WIFI_SET_RSP with 'expect'. Cases run in order on one board: after an OK, saved_ssids is the LRU-to-MRU profile list (at most three); DEVICE_STATUS.wifi_ssid is 'stored_ssid' when that operation selects a network (null = absent). The password is never readable. Since 0.19.0, after each case a WIFI_LIST answers 'list_expect' with exactly 'listed_ssids' (most recently used first).",
  "scope": "board",
  "cases": [
   {
@@ -12,7 +12,11 @@
    "saved_ssids": [
     "Quán Cafe 5G"
    ],
-   "stored_ssid": "Quán Cafe 5G"
+   "stored_ssid": "Quán Cafe 5G",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_open",
@@ -24,7 +28,12 @@
     "Quán Cafe 5G",
     "CafeFree"
    ],
-   "stored_ssid": "CafeFree"
+   "stored_ssid": "CafeFree",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_open_empty_password",
@@ -36,7 +45,12 @@
     "Quán Cafe 5G",
     "CafeFree"
    ],
-   "stored_ssid": "CafeFree"
+   "stored_ssid": "CafeFree",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_password_8",
@@ -49,35 +63,65 @@
     "CafeFree",
     "Home"
    ],
-   "stored_ssid": "Home"
+   "stored_ssid": "Home",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Home",
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_password_7",
    "description": "Passphrase shorter than 8 bytes",
    "has_wifi": true,
    "hex": "00140100010400486f6d6502070031323334353637",
-   "expect": "OUT_OF_RANGE"
+   "expect": "OUT_OF_RANGE",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Home",
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_password_1",
    "description": "",
    "has_wifi": true,
    "hex": "00140100010400486f6d6502010078",
-   "expect": "OUT_OF_RANGE"
+   "expect": "OUT_OF_RANGE",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Home",
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_no_ssid",
    "description": "No ssid and no forget",
    "has_wifi": true,
    "hex": "001401000208003132333435363738",
-   "expect": "MISSING_FIELD"
+   "expect": "MISSING_FIELD",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Home",
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_forget_false_no_ssid",
    "description": "forget false needs an ssid",
    "has_wifi": true,
    "hex": "0014010003010000",
-   "expect": "MISSING_FIELD"
+   "expect": "MISSING_FIELD",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Home",
+    "CafeFree",
+    "Quán Cafe 5G"
+   ]
   },
   {
    "name": "set_second",
@@ -90,7 +134,13 @@
     "Home",
     "Office"
    ],
-   "stored_ssid": "Office"
+   "stored_ssid": "Office",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Office",
+    "Home",
+    "CafeFree"
+   ]
   },
   {
    "name": "set_third",
@@ -103,7 +153,13 @@
     "Office",
     "Phone"
    ],
-   "stored_ssid": "Phone"
+   "stored_ssid": "Phone",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Phone",
+    "Office",
+    "Home"
+   ]
   },
   {
    "name": "set_fourth_evicts_lru",
@@ -116,7 +172,13 @@
     "Phone",
     "Travel"
    ],
-   "stored_ssid": "Travel"
+   "stored_ssid": "Travel",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Travel",
+    "Phone",
+    "Office"
+   ]
   },
   {
    "name": "update_moves_to_mru",
@@ -129,7 +191,13 @@
     "Travel",
     "Office"
    ],
-   "stored_ssid": "Office"
+   "stored_ssid": "Office",
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Office",
+    "Travel",
+    "Phone"
+   ]
   },
   {
    "name": "forget_one",
@@ -140,6 +208,11 @@
    "saved_ssids": [
     "Travel",
     "Office"
+   ],
+   "list_expect": "OK",
+   "listed_ssids": [
+    "Office",
+    "Travel"
    ]
   },
   {
@@ -149,21 +222,25 @@
    "hex": "0014010003010001",
    "expect": "OK",
    "saved_ssids": [],
-   "stored_ssid": null
+   "stored_ssid": null,
+   "list_expect": "OK",
+   "listed_ssids": []
   },
   {
    "name": "no_wifi_feature",
    "description": "A board without the wifi feature",
    "has_wifi": false,
    "hex": "00140100010400486f6d650208003132333435363738",
-   "expect": "UNSUPPORTED"
+   "expect": "UNSUPPORTED",
+   "list_expect": "UNSUPPORTED"
   },
   {
    "name": "no_wifi_feature_forget",
    "description": "",
    "has_wifi": false,
    "hex": "0014010003010001",
-   "expect": "UNSUPPORTED"
+   "expect": "UNSUPPORTED",
+   "list_expect": "UNSUPPORTED"
   }
  ]
 }

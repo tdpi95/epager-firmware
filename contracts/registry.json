@@ -193,7 +193,8 @@
       {"bit": 3, "name": "ota"}, {"bit": 4, "name": "battery"}, {"bit": 5, "name": "rtc"},
       {"bit": 6, "name": "animation"},
       {"bit": 9, "name": "touch"}, {"bit": 10, "name": "buttons"},
-      {"bit": 11, "name": "climate"}, {"bit": 12, "name": "weather"}, {"bit": 13, "name": "wifi"}],
+      {"bit": 11, "name": "climate"}, {"bit": 12, "name": "weather"}, {"bit": 13, "name": "wifi"},
+      {"bit": 14, "name": "bonds"}],
     "transports": [{"bit": 0, "name": "ble"}, {"bit": 1, "name": "wifi"}],
     "notif_flags": [
       {"bit": 0, "name": "silent"}, {"bit": 1, "name": "important"}, {"bit": 2, "name": "pre_existing"},
@@ -223,6 +224,10 @@
     "key_status": {"description": "Per-key result of CONFIG_SET.", "fields": [
       {"tag": 1, "name": "key", "type": "u16", "required": true},
       {"tag": 2, "name": "status", "type": "u8", "enum": "status", "required": true}]},
+    "bond_entry": {"description": "A bonded phone (since 0.19.0).", "fields": [
+      {"tag": 1, "name": "id", "type": "u32", "required": true, "description": "Non-zero; stable while the bond exists, across reboots. Not the phone's address."},
+      {"tag": 2, "name": "name", "type": "str", "max_len": 32, "min_len": 1, "description": "The name the phone gave with BOND_SET_NAME; absent when none."},
+      {"tag": 3, "name": "this_phone", "type": "bool", "description": "True for the phone on this link."}]},
     "app_entry": {"description": "A seen app.", "fields": [
       {"tag": 1, "name": "app_id", "type": "str", "max_len": 64, "min_len": 1, "required": true},
       {"tag": 2, "name": "name", "type": "text", "max_len": 64},
@@ -335,6 +340,23 @@
       {"tag": 2, "name": "password", "type": "str", "max_len": 63, "description": "Empty or absent = open network, else 8-63 bytes (WPA2/WPA3 passphrase). Write-only."},
       {"tag": 3, "name": "forget", "type": "bool", "description": "True without ssid: erase all saved networks. True with ssid: erase that network; password is ignored."}]},
     {"id": 148, "name": "WIFI_SET_RSP", "kind": "response", "channel": "config", "fields": [
+      {"tag": 1, "name": "status", "type": "u8", "enum": "status", "required": true}]},
+    {"id": 21, "name": "WIFI_LIST", "kind": "request", "channel": "config", "description": "Since 0.19.0: the names of the saved Wi-Fi networks (boards with the wifi feature).", "fields": []},
+    {"id": 149, "name": "WIFI_LIST_RSP", "kind": "response", "channel": "config", "fields": [
+      {"tag": 1, "name": "status", "type": "u8", "enum": "status", "required": true},
+      {"tag": 2, "name": "ssid", "type": "str", "max_len": 32, "min_len": 1, "repeated": true, "description": "Saved network names, most recently used first (at most three). Passwords are never listed."}]},
+
+    {"id": 22, "name": "BONDS_LIST", "kind": "request", "channel": "config", "description": "Since 0.19.0: the bonded phones (boards with the bonds feature).", "fields": []},
+    {"id": 150, "name": "BONDS_LIST_RSP", "kind": "response", "channel": "config", "fields": [
+      {"tag": 1, "name": "status", "type": "u8", "enum": "status", "required": true},
+      {"tag": 2, "name": "bond", "type": "struct", "struct": "bond_entry", "repeated": true}]},
+    {"id": 23, "name": "BOND_FORGET", "kind": "request", "channel": "config", "description": "Since 0.19.0: forget a bonded phone (boards with the bonds feature).", "fields": [
+      {"tag": 1, "name": "id", "type": "u32", "required": true, "description": "A bond_entry id from BONDS_LIST."}]},
+    {"id": 151, "name": "BOND_FORGET_RSP", "kind": "response", "channel": "config", "fields": [
+      {"tag": 1, "name": "status", "type": "u8", "enum": "status", "required": true}]},
+    {"id": 27, "name": "BOND_SET_NAME", "kind": "request", "channel": "config", "description": "Since 0.19.0: the name of the phone that sends it, shown on the board (boards with the bonds feature).", "fields": [
+      {"tag": 1, "name": "name", "type": "str", "max_len": 32, "required": true, "description": "UTF-8; empty = remove the name."}]},
+    {"id": 155, "name": "BOND_SET_NAME_RSP", "kind": "response", "channel": "config", "fields": [
       {"tag": 1, "name": "status", "type": "u8", "enum": "status", "required": true}]},
 
     {"id": 24, "name": "APPS_LIST", "kind": "request", "channel": "config", "description": "Page through seen apps.", "fields": [

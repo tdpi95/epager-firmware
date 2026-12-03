@@ -18,7 +18,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from epager_proto import ancs, apps, assets, codec, config, dispatch, releases, segments, text, transfer, wifi  # noqa: E402
+from epager_proto import ancs, apps, assets, bonds, codec, config, dispatch, releases, segments, text, transfer, wifi  # noqa: E402
 from epager_proto import registry as R  # noqa: E402
 import clockface_vectors  # noqa: E402
 
@@ -137,8 +137,21 @@ VALID = [
     ("wifi_set_open", "Open network: no password", "WIFI_SET", 19, {"ssid": "CafeFree"}),
     ("wifi_set_max_lengths", "32-byte name, 63-byte passphrase", "WIFI_SET", 25,
      {"ssid": "S" * 32, "password": "p" * 63}),
-        ("wifi_set_forget", "Forget all saved networks", "WIFI_SET", 26, {"forget": True}),
+    ("wifi_set_forget", "Forget all saved networks", "WIFI_SET", 26, {"forget": True}),
     ("wifi_set_rsp", "", "WIFI_SET_RSP", 26, {"status": 0}),
+    ("wifi_list", "Since 0.19.0", "WIFI_LIST", 27, {}),
+    ("wifi_list_rsp", "Most recently used first", "WIFI_LIST_RSP", 27,
+     {"status": 0, "ssid": ["Quán Cafe 5G", "Home"]}),
+    ("wifi_list_rsp_empty", "Nothing saved", "WIFI_LIST_RSP", 28, {"status": 0}),
+    ("bonds_list", "Since 0.19.0", "BONDS_LIST", 29, {}),
+    ("bonds_list_rsp", "This phone named, another without a name", "BONDS_LIST_RSP", 29, {"status": 0, "bond": [
+        {"id": 2882400001}, {"id": 305419896, "name": "Pixel 8 của Phúc", "this_phone": True}]}),
+    ("bond_forget", "", "BOND_FORGET", 30, {"id": 2882400001}),
+    ("bond_forget_rsp", "", "BOND_FORGET_RSP", 30, {"status": 0}),
+    ("bond_set_name", "", "BOND_SET_NAME", 31, {"name": "Pixel 8 của Phúc"}),
+    ("bond_set_name_max", "32 bytes", "BOND_SET_NAME", 32, {"name": "N" * 32}),
+    ("bond_set_name_empty", "Empty = remove the name", "BOND_SET_NAME", 33, {"name": ""}),
+    ("bond_set_name_rsp", "", "BOND_SET_NAME_RSP", 33, {"status": 0}),
     ("apps_list", "", "APPS_LIST", 20, {"offset": 0, "limit": 16}),
     ("apps_list_rsp", "Vietnamese app name", "APPS_LIST_RSP", 20, {"status": 0, "total": 2, "app": [
         {"app_id": "com.zing.zalo", "name": "Zalo", "policy": 1, "source": 2, "last_seen": 1791700000},
@@ -286,6 +299,11 @@ INVALID = [
     ("wifi_ssid_33_bytes", "", msg("WIFI_SET", 1) + tlv(1, b"s" * 33), "TOO_LARGE"),
     ("wifi_password_64_bytes", "a 64-hex PSK is not accepted", msg("WIFI_SET", 1) + tlv(1, b"s") + tlv(2, b"a" * 64), "TOO_LARGE"),
     ("wifi_ssid_invalid_utf8", "", msg("WIFI_SET", 1) + tlv(1, b"\xff"), "INVALID_UTF8"),
+    ("bond_name_33_bytes", "", msg("BOND_SET_NAME", 1) + tlv(1, b"n" * 33), "TOO_LARGE"),
+    ("bond_name_invalid_utf8", "", msg("BOND_SET_NAME", 1) + tlv(1, b"Pixel \xe1\xbb"), "INVALID_UTF8"),
+    ("bond_name_missing", "", msg("BOND_SET_NAME", 1), "MISSING_FIELD"),
+    ("bond_forget_missing_id", "", msg("BOND_FORGET", 1), "MISSING_FIELD"),
+    ("bond_forget_short_id", "u32 needs 4 bytes", msg("BOND_FORGET", 1) + tlv(1, b"\x01\x02"), "MALFORMED"),
     ("tz_above_max", "", msg("TIME_SYNC", 1) + tlv(1, u32(0)) + tlv(2, i16(841)), "OUT_OF_RANGE"),
     ("tz_below_min", "", msg("TIME_SYNC", 1) + tlv(1, u32(0)) + tlv(2, i16(-721)), "OUT_OF_RANGE"),
     ("limit_zero", "", msg("APPS_LIST", 1) + tlv(2, u8(0)), "OUT_OF_RANGE"),
@@ -649,13 +667,105 @@ def gen_wifi() -> dict:
                 c["stored_ssid"] = fields["ssid"]
             elif "ssid" not in fields:
                 c["stored_ssid"] = None
+        c["list_expect"] = wifi.list_status(has_wifi)
+        if has_wifi:
+            c["listed_ssids"] = wifi.listed(profiles)
         cases.append(c)
     return {"description": "Board rules for WIFI_SET after message validation (protocol.md 5, Wi-Fi and weather). "
                            "On a secure link, a board with (has_wifi) or without the wifi feature answers WIFI_SET_RSP "
                            "with 'expect'. Cases run in order on one board: after an OK, saved_ssids is the LRU-to-MRU "
                            "profile list (at most three); DEVICE_STATUS.wifi_ssid is 'stored_ssid' when that operation "
-                           "selects a network (null = absent). The password is never readable.",
+                           "selects a network (null = absent). The password is never readable. Since 0.19.0, after each "
+                           "case a WIFI_LIST answers 'list_expect' with exactly 'listed_ssids' (most recently used "
+                           "first).",
             "scope": "board", "cases": cases}
+
+
+# --------------------------------------------------------------------------- bonds
+
+def gen_bonds() -> dict:
+    """Paired-phone scenarios (protocol.md 5, since 0.19.0). Each step is a request with the board's exact
+    answer, or a change the platform makes by itself; after every step the board's bonds, names and link."""
+    A, B, C = 0x1A2B3C4D, 0x2B3C4D5E, 0x3C4D5E6F
+    req = 0
+
+    def rq(type_: str, **fields) -> dict:
+        nonlocal req
+        req += 1
+        return {"type": type_, "req_id": req, "fields": fields}
+
+    scenarios = [
+        ("named_phone", "Name this phone, list, forget another phone, rename, forget this phone",
+         True, [A, B, C], B, [
+             rq("BONDS_LIST"),
+             rq("BOND_SET_NAME", name="Pixel 8 của Phúc"),
+             rq("BOND_SET_NAME", name="Pixel 8 của Phúc"),  # the same name: nothing is written
+             rq("BONDS_LIST"),
+             rq("BOND_FORGET", id=0x0BADF00D),
+             rq("BOND_FORGET", id=A),
+             rq("BONDS_LIST"),
+             rq("BOND_SET_NAME", name=""),
+             rq("BOND_SET_NAME", name=""),
+             rq("BOND_SET_NAME", name="Pixel"),
+             rq("BOND_FORGET", id=B),
+         ]),
+        ("name_goes_with_the_bond", "A bond the board drops by itself takes its name along; a phone that bonds "
+         "again under the same id has no name", True, [A, B], A, [
+             rq("BOND_SET_NAME", name="Tablet"),
+             {"platform_forget": A},
+             {"platform_add": A, "this_phone": A},
+             rq("BONDS_LIST"),
+         ]),
+        ("unbonded_link", "A link without a bond (non-BLE transports)", True, [A], None, [
+             rq("BOND_SET_NAME", name="Laptop"),
+             rq("BONDS_LIST"),
+         ]),
+        ("no_bonds", "Nothing bonded", True, [], None, [
+             rq("BONDS_LIST"),
+             rq("BOND_FORGET", id=A),
+         ]),
+        ("no_bonds_feature", "A board without the bonds feature", False, [A], A, [
+             rq("BONDS_LIST"),
+             rq("BOND_SET_NAME", name="Pixel"),
+             rq("BOND_FORGET", id=A),
+         ]),
+    ]
+    out = []
+    for name, desc, has_bonds, ids, this, steps in scenarios:
+        board = bonds.Board(bonds=list(ids), this_phone=this, has_bonds=has_bonds)
+        sc = {"name": name, "description": desc, "has_bonds": has_bonds, "bonds": list(ids), "this_phone": this,
+              "steps": []}
+        for st in steps:
+            stores = board.stores
+            if "type" in st:
+                b = codec.encode_message(reg, st)
+                rsp = board.handle(codec.decode_message(reg, b))
+                rsp["status"] = reg.status(rsp["status"])
+                step = {"request": st["type"], "hex": b.hex(), "expect_hex": codec.encode_message(
+                    reg, {"type": st["type"] + "_RSP", "req_id": st["req_id"], "fields": rsp}).hex(),
+                    "expect": reg.status_by_id[rsp["status"]]}
+            elif "platform_forget" in st:
+                board.platform_forget(st["platform_forget"])
+                step = dict(st)
+            else:
+                board.platform_add(st["platform_add"])
+                board.this_phone = st["this_phone"]
+                board.link = True
+                step = dict(st)
+            step.update({"bonds_after": list(board.bonds),
+                         "names_after": {f"{k:08x}": v for k, v in sorted(board.names.items())},
+                         "link_after": board.link, "stored": board.stores != stores})
+            sc["steps"].append(step)
+        out.append(sc)
+    return {"description": "Paired phones (protocol.md 5, since 0.19.0). Each scenario starts a board with the "
+                           "bond ids 'bonds' (in the platform's order; 'this_phone' is the bond on the link, null = "
+                           "none) and no names. Steps run in order: a request ('hex') that the board answers with "
+                           "exactly 'expect_hex', or a change the platform makes by itself ('platform_forget': that "
+                           "bond is gone; 'platform_add': a phone bonded and is on the link as 'this_phone'). After "
+                           "each step: the bonds, the stored names (keyed by the id in hex), whether the link is up "
+                           "(BOND_FORGET of this phone ends it after the response) and 'stored': whether the board "
+                           "wrote its name table (the same name again writes nothing).",
+            "scope": "board", "scenarios": out}
 
 
 # --------------------------------------------------------------------------- text
@@ -1582,7 +1692,7 @@ def outputs() -> dict[Path, str]:
     files = {"messages.json": gen_messages(), "segments.json": gen_segments(), "config_values.json": gen_config_values(),
              "text.json": gen_text(), "ancs.json": gen_ancs(), "crc32.json": gen_crc32(),
              "transfer.json": gen_transfer(), "dispatch.json": gen_dispatch(), "app_icons.json": gen_app_icons(),
-             "releases.json": gen_releases(), "wifi.json": gen_wifi(),
+             "releases.json": gen_releases(), "wifi.json": gen_wifi(), "bonds.json": gen_bonds(),
              "clock_faces.json": clockface_vectors.gen_clock_faces()}
     out = {}
     for name, doc in files.items():

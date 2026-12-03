@@ -2,6 +2,14 @@
 
 Rules (protocol.md §9): while 0.x, breaking changes bump the minor version and are marked **BREAKING**; from 1.0.0, additive = minor and breaking = major. Every entry lists the vector files that changed. A contract change, its version bump, this changelog and the vectors land in one commit.
 
+## 0.19.0 (2026-12-03)
+
+Additive, every board: **the app can see the saved Wi-Fi networks and see, name and forget the paired phones**. An app that does not know the new messages needs no change; a board older than 0.19.0 answers them with `ERROR UNKNOWN_MESSAGE`.
+
+- New request **`WIFI_LIST`** (21) → `WIFI_LIST_RSP` (149) `{status, ssid*}`: the names of the saved networks, most recently used first (at most three), on boards with the `wifi` feature. Passwords stay write-only. `protocol.md` §5 no longer says the list is not exposed.
+- New feature bit **`bonds`** (14) and requests **`BONDS_LIST`** (22) → `BONDS_LIST_RSP` (150) `{status, bond*}` with the new struct **`bond_entry`** `{id, name?, this_phone?}`; **`BOND_FORGET`** (23) `{id}` → `BOND_FORGET_RSP` (151); **`BOND_SET_NAME`** (27) `{name}` → `BOND_SET_NAME_RSP` (155): the phone that sends it names its own bond (1-32 bytes, empty = none); the board shows the name in its list of paired phones and keeps it while the bond exists. A bond id is a non-zero u32, stable while the bond exists, not the phone's address. Forgetting the phone's own bond ends the link after the response. Rules in `protocol.md` §5 (Paired phones); the fake board's bonds in §10.
+- Vectors: `messages.json` (the new messages, and `BOND_SET_NAME` / `BOND_FORGET` refusals); `wifi.json` (after every case, the `WIFI_LIST` answer: `list_expect`, `listed_ssids`); new `bonds.json` (board scenarios; the reference is `tools/epager_proto/bonds.py`); every other vector file only carries the new version.
+
 ## 0.18.0 (2026-11-16)
 
 Additive, the Paper board's clock faces: **`large_bold` has letters**. No message, tag or key changes; an app needs no change.

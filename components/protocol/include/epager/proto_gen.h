@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-#define PROTO_CONTRACT_VERSION "0.18.0"
+#define PROTO_CONTRACT_VERSION "0.19.0"
 #define PROTO_MAJOR 0
 #define PROTO_UNICODE_VERSION "15.0.0"
 
@@ -72,6 +72,14 @@ typedef enum {
     PROTO_MSG_TIME_SYNC_RSP = 0x93,
     PROTO_MSG_WIFI_SET = 0x14,
     PROTO_MSG_WIFI_SET_RSP = 0x94,
+    PROTO_MSG_WIFI_LIST = 0x15,
+    PROTO_MSG_WIFI_LIST_RSP = 0x95,
+    PROTO_MSG_BONDS_LIST = 0x16,
+    PROTO_MSG_BONDS_LIST_RSP = 0x96,
+    PROTO_MSG_BOND_FORGET = 0x17,
+    PROTO_MSG_BOND_FORGET_RSP = 0x97,
+    PROTO_MSG_BOND_SET_NAME = 0x1B,
+    PROTO_MSG_BOND_SET_NAME_RSP = 0x9B,
     PROTO_MSG_APPS_LIST = 0x18,
     PROTO_MSG_APPS_LIST_RSP = 0x98,
     PROTO_MSG_APPS_SET_POLICY = 0x19,
@@ -130,6 +138,14 @@ typedef enum {
 #define PROTO_TAG_WIFI_SET_PASSWORD 2
 #define PROTO_TAG_WIFI_SET_FORGET 3
 #define PROTO_TAG_WIFI_SET_RSP_STATUS 1
+#define PROTO_TAG_WIFI_LIST_RSP_STATUS 1
+#define PROTO_TAG_WIFI_LIST_RSP_SSID 2
+#define PROTO_TAG_BONDS_LIST_RSP_STATUS 1
+#define PROTO_TAG_BONDS_LIST_RSP_BOND 2
+#define PROTO_TAG_BOND_FORGET_ID 1
+#define PROTO_TAG_BOND_FORGET_RSP_STATUS 1
+#define PROTO_TAG_BOND_SET_NAME_NAME 1
+#define PROTO_TAG_BOND_SET_NAME_RSP_STATUS 1
 #define PROTO_TAG_APPS_LIST_OFFSET 1
 #define PROTO_TAG_APPS_LIST_LIMIT 2
 #define PROTO_TAG_APPS_LIST_RSP_STATUS 1
@@ -248,6 +264,9 @@ typedef enum {
 #define PROTO_TAG_CONFIG_ENTRY_VALUE 2
 #define PROTO_TAG_KEY_STATUS_KEY 1
 #define PROTO_TAG_KEY_STATUS_STATUS 2
+#define PROTO_TAG_BOND_ENTRY_ID 1
+#define PROTO_TAG_BOND_ENTRY_NAME 2
+#define PROTO_TAG_BOND_ENTRY_THIS_PHONE 3
 #define PROTO_TAG_APP_ENTRY_APP_ID 1
 #define PROTO_TAG_APP_ENTRY_NAME 2
 #define PROTO_TAG_APP_ENTRY_POLICY 3
@@ -318,6 +337,7 @@ extern const proto_struct_desc_t proto_struct_display_info;
 extern const proto_struct_desc_t proto_struct_asset_support;
 extern const proto_struct_desc_t proto_struct_config_entry;
 extern const proto_struct_desc_t proto_struct_key_status;
+extern const proto_struct_desc_t proto_struct_bond_entry;
 extern const proto_struct_desc_t proto_struct_app_entry;
 extern const proto_struct_desc_t proto_struct_policy_entry;
 extern const proto_struct_desc_t proto_struct_asset_entry;
@@ -518,6 +538,7 @@ extern const proto_struct_desc_t proto_struct_face_root;
 #define PROTO_FEATURES_CLIMATE (1u << 11)
 #define PROTO_FEATURES_WEATHER (1u << 12)
 #define PROTO_FEATURES_WIFI (1u << 13)
+#define PROTO_FEATURES_BONDS (1u << 14)
 #define PROTO_TRANSPORTS_BLE (1u << 0)
 #define PROTO_TRANSPORTS_WIFI (1u << 1)
 #define PROTO_NOTIF_FLAGS_SILENT (1u << 0)
@@ -570,7 +591,7 @@ extern const proto_struct_desc_t proto_struct_face_root;
 #define PROTO_CFG_KEY_COUNT 28u
 #define PROTO_CFG_STR_MAX_LEN 64u
 /* Contract versions packed as major << 16 | minor << 8 | patch (config key `since`) */
-#define PROTO_CONTRACT_VERSION_PACKED 0x001200u
+#define PROTO_CONTRACT_VERSION_PACKED 0x001300u
 
 /* GATT UUIDs, little-endian byte order (as BLE_UUID128_INIT expects) */
 #define PROTO_UUID_SERVICE_LE 0xca, 0x5f, 0xda, 0x25, 0x19, 0x6c, 0x47, 0x8b, 0x14, 0x42, 0x0a, 0x0c, 0x01, 0x00, 0x8a, 0xa0

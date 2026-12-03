@@ -113,6 +113,43 @@ static proto_status_t wifi_set(void *ctx, const uint8_t *ssid, size_t ssid_len, 
     return PROTO_OK;
 }
 
+/* most recently used first, as the firmware's Wi-Fi task lists them */
+static const char *wifi_network(void *ctx, size_t i)
+{
+    xcore_t *x = ctx;
+    return i < x->wifi_profile_count ? x->wifi_profiles[x->wifi_profile_count - 1u - i] : NULL;
+}
+
+static bool bonds(void *ctx, core_bond_t *out, size_t max, size_t *n)
+{
+    xcore_t *x = ctx;
+    *n = 0;
+    for (size_t i = 0; i < x->n_bonds && *n < max; i++, (*n)++) {
+        out[i] = (core_bond_t){.id = x->bond_ids[i], .this_link = x->bond_ids[i] == x->link_bond};
+    }
+    return !x->bonds_unknown;
+}
+
+static proto_status_t bond_forget(void *ctx, uint32_t id)
+{
+    xcore_t *x = ctx;
+    x->n_bond_forgets++;
+    for (size_t i = 0; i < x->n_bonds; i++) {
+        if (x->bond_ids[i] == id) {
+            memmove(&x->bond_ids[i], &x->bond_ids[i + 1], (x->n_bonds - i - 1u) * sizeof(x->bond_ids[0]));
+            x->n_bonds--;
+            if (id == x->link_bond) {
+                x->link_bond = 0;
+                x->link_dropped = true; /* after the response, like the firmware */
+            }
+            return PROTO_OK;
+        }
+    }
+    return PROTO_NOT_FOUND;
+}
+
+static void on_bonds(void *ctx) { ((xcore_t *)ctx)->n_on_bonds++; }
+
 static void on_ota(void *ctx, const xfer_ota_event_t *ev) { ((xcore_t *)ctx)->ota_events[ev->kind]++; }
 
 static const char *on_builtin_face(void *ctx, size_t i)
@@ -132,7 +169,8 @@ static void setup_params(xcore_t *x)
         .variant = PROTO_VARIANT_PAPER, .display_type = PROTO_DISPLAY_TYPE_EPAPER_BW, .color_depth = 1,
         .refresh_class = PROTO_REFRESH_CLASS_EPAPER, .display_w = 200, .display_h = 200,
         .features = PROTO_FEATURES_ANDROID_NOTIFICATIONS | PROTO_FEATURES_ASSETS | PROTO_FEATURES_OTA |
-                    PROTO_FEATURES_BATTERY | (x->has_wifi ? PROTO_FEATURES_WIFI | PROTO_FEATURES_WEATHER : 0u),
+                    PROTO_FEATURES_BATTERY | (x->has_wifi ? PROTO_FEATURES_WIFI | PROTO_FEATURES_WEATHER : 0u) |
+                    (x->has_bonds ? PROTO_FEATURES_BONDS : 0u),
         .transports = PROTO_TRANSPORTS_BLE, .max_mtu = 517,
         .kv_cfg = &x->kv.iface, .kv_apps = &x->kv.iface, .kv_xfer = &x->kv.iface,
         .blob = &x->blob.iface, .asset_index = &x->index.iface, .assets = x->assets, .n_assets = 3, .fw = &x->fw.iface,
@@ -143,6 +181,7 @@ static void setup_params(xcore_t *x)
         .now_ms = now_ms, .read_battery = x->has_battery ? read_battery : NULL,
         .battery_poll_ms = 10000, .apps_flush_ms = 60000,
         .rtc_get = x->has_rtc ? rtc_get : NULL, .rtc_set = x->has_rtc ? rtc_set : NULL, .wifi_set = wifi_set,
+        .wifi_network = wifi_network, .bonds = bonds, .bond_forget = bond_forget, .on_bonds = on_bonds,
         .notify = notify, .on_notif = on_notif, .on_dismissed = on_dismissed, .on_config = on_config, .on_setting = on_setting, .on_ota = on_ota, .ctx = x};
 }
 

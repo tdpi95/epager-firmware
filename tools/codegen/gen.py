@@ -264,7 +264,7 @@ def gen_source(reg: R.Registry) -> str:
 # ----------------------------------------------------------------------------- JSON Schemas
 
 AREA_OF_PREFIX = [("CAPABILITIES", "capabilities"), ("CONFIG_", "config"), ("TIME_SYNC", "config"), ("WIFI_", "config"),
-                  ("APP", "apps"), ("NOTIF_", "notification"), ("XFER_", "transfer"), ("STORAGE_", "transfer"),
+                  ("BOND", "config"), ("APP", "apps"), ("NOTIF_", "notification"), ("XFER_", "transfer"), ("STORAGE_", "transfer"),
                   ("ASSET_", "transfer"), ("DEVICE_STATUS", "status"), ("PING", "status"), ("ERROR", "status")]
 
 

@@ -11,8 +11,10 @@
 /* DEVICE_STATUS with every field: header, 7 u8/bool TLVs, uptime, notif_count, the SSID TLV. */
 #define STATUS_MAX (PROTO_HEADER_LEN + 7u * 4u + 7u + 5u + 3u + CORE_SSID_MAX)
 #define WIFI_PASSWORD_MIN 8u /* WPA2/WPA3 passphrase (protocol.md 5) */
+#define WIFI_LIST_MAX 3u     /* saved networks (protocol.md 5) */
 
 static uint32_t now_ms(core_t *c) { return c->p.now_ms ? c->p.now_ms(c->p.ctx) : 0; }
+static void bond_names_load(core_t *c);
 
 /* ---------------------------------------------------------------- sending */
 
@@ -494,6 +496,7 @@ void core_init(core_t *c, const core_params_t *p)
                         .ack_window = p->ack_window, .journal_every = p->journal_every, .emit = cb_xfer_emit,
                         .on_asset = cb_asset, .check_asset = cb_check_asset, .ctx = c};
     xfer_init(&c->xfer, &xp);
+    bond_names_load(c);
 
     uint32_t rtc = 0;
     if (p->rtc_get && p->rtc_get(p->ctx, &rtc) && rtc) {
@@ -702,6 +705,241 @@ static void handle_wifi_set(core_t *c, const proto_msg_t *m, proto_writer_t *w)
     }
 }
 
+/* WIFI_LIST (protocol.md 5, 0.19.0): the saved networks' names, most recently used first. */
+static void handle_wifi_list(core_t *c, const proto_msg_t *m, proto_writer_t *w)
+{
+    if (!(c->p.features & PROTO_FEATURES_WIFI) || !c->p.wifi_set) {
+        proto_w_response(w, m, PROTO_UNSUPPORTED);
+        return;
+    }
+    proto_w_response(w, m, PROTO_OK);
+    for (size_t i = 0; c->p.wifi_network && i < WIFI_LIST_MAX; i++) {
+        const char *ssid = c->p.wifi_network(c->p.ctx, i);
+        if (!ssid || !*ssid) {
+            break;
+        }
+        size_t n = 0;
+        while (n < CORE_SSID_MAX && ssid[n]) {
+            n++;
+        }
+        proto_w_bytes(w, PROTO_TAG_WIFI_LIST_RSP_SSID, ssid, n);
+    }
+}
+
+/* ---------------------------------------------------------------- paired phones (protocol.md 5, 0.19.0) */
+
+/* Stored table: version, count, then per name: id (u32 LE), length, UTF-8 bytes. */
+#define BOND_NAMES_VERSION 1u
+#define BOND_NAMES_BYTES (2u + CORE_BONDS_MAX * (5u + CORE_BOND_NAME_MAX))
+
+static void bond_names_load(core_t *c)
+{
+    memset(c->bond_names, 0, sizeof(c->bond_names));
+    const kv_storage_t *kv = c->p.kv_cfg;
+    uint8_t b[BOND_NAMES_BYTES];
+    size_t len = 0;
+    if (!kv || kv->get(kv->ctx, CORE_BOND_NAMES_KEY, b, sizeof(b), &len) != KV_OK || len < 2 ||
+        b[0] != BOND_NAMES_VERSION || b[1] > CORE_BONDS_MAX) {
+        return;
+    }
+    size_t at = 2;
+    for (size_t i = 0; i < b[1]; i++) {
+        if (len - at < 5u) {
+            goto bad;
+        }
+        const uint32_t id = proto_rd32(b + at);
+        const uint8_t n = b[at + 4];
+        at += 5;
+        if (id == 0 || n == 0 || n > CORE_BOND_NAME_MAX || len - at < n || !proto_utf8_valid(b + at, n)) {
+            goto bad;
+        }
+        c->bond_names[i].id = id;
+        memcpy(c->bond_names[i].name, b + at, n);
+        at += n;
+    }
+    return;
+bad: /* a damaged table loses the names, nothing else: the phones send them again */
+    memset(c->bond_names, 0, sizeof(c->bond_names));
+}
+
+/* Make `next` the table (used entries first, as loading gives them) and store it. True if it is stored or
+ * nothing changed; false keeps the old one. */
+static bool bond_names_commit(core_t *c, const core_bond_name_t *next, bool *changed)
+{
+    core_bond_name_t tab[CORE_BONDS_MAX];
+    memset(tab, 0, sizeof(tab));
+    const kv_storage_t *kv = c->p.kv_cfg;
+    uint8_t b[BOND_NAMES_BYTES];
+    size_t len = 2;
+    b[0] = BOND_NAMES_VERSION;
+    b[1] = 0;
+    for (size_t i = 0; i < CORE_BONDS_MAX; i++) {
+        if (next[i].id) {
+            const size_t n = strlen(next[i].name);
+            tab[b[1]] = next[i];
+            proto_wr32(b + len, next[i].id);
+            b[len + 4] = (uint8_t)n;
+            memcpy(b + len + 5, next[i].name, n);
+            len += 5 + n;
+            b[1]++;
+        }
+    }
+    *changed = memcmp(tab, c->bond_names, sizeof(tab)) != 0;
+    if (!*changed) {
+        return true;
+    }
+    kv_status_t st = !kv ? KV_ERR : b[1] ? kv->set(kv->ctx, CORE_BOND_NAMES_KEY, b, len)
+                                          : kv->erase(kv->ctx, CORE_BOND_NAMES_KEY);
+    if (st != KV_OK) {
+        *changed = false;
+        return false;
+    }
+    memcpy(c->bond_names, tab, sizeof(tab));
+    return true;
+}
+
+static bool bonds_on(const core_t *c)
+{
+    return (c->p.features & PROTO_FEATURES_BONDS) && c->p.bonds && c->p.bond_forget;
+}
+
+static bool get_bonds(core_t *c, core_bond_t *b, size_t *n)
+{
+    *n = 0;
+    if (!c->p.bonds(c->p.ctx, b, CORE_BONDS_MAX, n)) {
+        return false;
+    }
+    if (*n > CORE_BONDS_MAX) {
+        *n = CORE_BONDS_MAX;
+    }
+    return true;
+}
+
+static size_t find_bond(const core_bond_t *b, size_t n, uint32_t id)
+{
+    for (size_t i = 0; i < n; i++) {
+        if (b[i].id == id) {
+            return i;
+        }
+    }
+    return n;
+}
+
+/* Erase the names of bonds that are gone (and `drop`, unless 0). */
+static void prune_names(core_t *c, const core_bond_t *b, size_t n, uint32_t drop)
+{
+    core_bond_name_t next[CORE_BONDS_MAX];
+    memcpy(next, c->bond_names, sizeof(next));
+    for (size_t i = 0; i < CORE_BONDS_MAX; i++) {
+        if (next[i].id && (next[i].id == drop || find_bond(b, n, next[i].id) == n)) {
+            memset(&next[i], 0, sizeof(next[i]));
+        }
+    }
+    bool changed;
+    (void)bond_names_commit(c, next, &changed); /* a stale name only shows until the next try */
+}
+
+void core_bonds_changed(core_t *c)
+{
+    core_bond_t b[CORE_BONDS_MAX];
+    size_t n;
+    if (bonds_on(c) && get_bonds(c, b, &n)) {
+        prune_names(c, b, n, 0);
+    }
+}
+
+const char *core_bond_name(const core_t *c, uint32_t id)
+{
+    for (size_t i = 0; id && i < CORE_BONDS_MAX; i++) {
+        if (c->bond_names[i].id == id) {
+            return c->bond_names[i].name;
+        }
+    }
+    return "";
+}
+
+static proto_status_t set_bond_name(core_t *c, uint32_t id, const uint8_t *name, size_t len, bool *changed)
+{
+    core_bond_name_t next[CORE_BONDS_MAX];
+    memcpy(next, c->bond_names, sizeof(next));
+    size_t at = CORE_BONDS_MAX, free_at = CORE_BONDS_MAX;
+    for (size_t i = 0; i < CORE_BONDS_MAX; i++) {
+        if (next[i].id == id) {
+            at = i;
+        } else if (!next[i].id && free_at == CORE_BONDS_MAX) {
+            free_at = i;
+        }
+    }
+    if (at == CORE_BONDS_MAX) {
+        at = free_at; /* the table was pruned against the bonds just now: a bond always finds a place */
+    }
+    if (at == CORE_BONDS_MAX) {
+        return PROTO_INTERNAL;
+    }
+    memset(&next[at], 0, sizeof(next[at]));
+    if (len) {
+        next[at].id = id;
+        memcpy(next[at].name, name, len);
+    }
+    return bond_names_commit(c, next, changed) ? PROTO_OK : PROTO_INTERNAL;
+}
+
+/* BONDS_LIST, BOND_SET_NAME, BOND_FORGET. */
+static void handle_bonds(core_t *c, const proto_msg_t *m, proto_writer_t *w)
+{
+    core_bond_t b[CORE_BONDS_MAX];
+    size_t n = 0;
+    if (!bonds_on(c)) {
+        proto_w_response(w, m, PROTO_UNSUPPORTED);
+        return;
+    }
+    if (!get_bonds(c, b, &n)) {
+        proto_w_response(w, m, PROTO_BUSY);
+        return;
+    }
+    prune_names(c, b, n, 0);
+    bool changed = false;
+    proto_status_t st = PROTO_OK;
+    if (m->type == PROTO_MSG_BONDS_LIST) {
+        proto_w_response(w, m, PROTO_OK);
+        for (size_t i = 0; i < n; i++) {
+            const char *name = core_bond_name(c, b[i].id);
+            proto_w_struct_begin(w, PROTO_TAG_BONDS_LIST_RSP_BOND);
+            proto_w_u32(w, PROTO_TAG_BOND_ENTRY_ID, b[i].id);
+            if (*name) {
+                proto_w_str(w, PROTO_TAG_BOND_ENTRY_NAME, name);
+            }
+            if (b[i].this_link) {
+                proto_w_bool(w, PROTO_TAG_BOND_ENTRY_THIS_PHONE, true);
+            }
+            proto_w_struct_end(w);
+        }
+        return;
+    }
+    if (m->type == PROTO_MSG_BOND_SET_NAME) {
+        const uint8_t *name = NULL;
+        uint16_t len = 0;
+        (void)proto_find(m->body, m->body_len, PROTO_TAG_BOND_SET_NAME_NAME, &name, &len); /* required: validated */
+        size_t i = 0;
+        while (i < n && !b[i].this_link) {
+            i++;
+        }
+        st = i == n ? PROTO_NOT_FOUND : set_bond_name(c, b[i].id, name, len, &changed);
+    } else { /* BOND_FORGET */
+        uint32_t id = 0;
+        (void)proto_get_u32(m->body, m->body_len, PROTO_TAG_BOND_FORGET_ID, &id);
+        st = id == 0 || find_bond(b, n, id) == n ? PROTO_NOT_FOUND : c->p.bond_forget(c->p.ctx, id);
+        if (st == PROTO_OK) {
+            prune_names(c, b, n, id);
+            changed = true;
+        }
+    }
+    proto_w_response(w, m, st);
+    if (changed && c->p.on_bonds) {
+        c->p.on_bonds(c->p.ctx);
+    }
+}
+
 static void handle_message(core_t *c, uint8_t chr, const uint8_t *buf, size_t len)
 {
     if (len < PROTO_HEADER_LEN) {
@@ -747,6 +985,10 @@ static void handle_message(core_t *c, uint8_t chr, const uint8_t *buf, size_t le
             handle_ping(&m, &w);
         } else if (type == PROTO_MSG_WIFI_SET) {
             handle_wifi_set(c, &m, &w);
+        } else if (type == PROTO_MSG_WIFI_LIST) {
+            handle_wifi_list(c, &m, &w);
+        } else if (type == PROTO_MSG_BONDS_LIST || type == PROTO_MSG_BOND_SET_NAME || type == PROTO_MSG_BOND_FORGET) {
+            handle_bonds(c, &m, &w);
         } else if (chr == CORE_CHR_CONFIG) {
             if (!cfg_handle(&c->cfg, &m, &w)) {
                 (void)npipe_handle(&c->np, &m, &w);
