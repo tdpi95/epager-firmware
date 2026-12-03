@@ -34,6 +34,11 @@ size_t bleu_adv_data(uint8_t *out, size_t cap);
 /* Scan response: the complete name and the ePager service UUID (31 bytes). `name` as from bleu_device_name. */
 size_t bleu_scan_rsp_data(const char *name, uint8_t *out, size_t cap);
 
+/* The bond id of protocol.md 5 (Paired phones): a non-zero 32-bit FNV-1a hash of the phone's identity address
+ * (type, six bytes as NimBLE holds them), keyed with the board's own address so the same phone has another id on
+ * another board. Stable while the bond exists, needs no storage, and is not the address. */
+uint32_t bleu_bond_id(const uint8_t own[6], uint8_t peer_type, const uint8_t peer[6]);
+
 /* Advertising interval in 0.625 ms units: 20 ms while the board is in pairing mode or for 30 s after
  * advertising (re)started, then 1022.5 ms. Both are on Apple's list. */
 #define BLEU_ADV_FAST_UNITS 32u

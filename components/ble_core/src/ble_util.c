@@ -247,3 +247,21 @@ bool bleu_fifo_empty(const bleu_fifo_t *f)
 {
     return f->used == 0;
 }
+
+/* ---------------------------------------------------------------- bond ids */
+
+static uint32_t fnv1a(uint32_t h, const uint8_t *b, size_t n)
+{
+    for (size_t i = 0; i < n; i++) {
+        h = (h ^ b[i]) * 16777619u;
+    }
+    return h;
+}
+
+uint32_t bleu_bond_id(const uint8_t own[6], uint8_t peer_type, const uint8_t peer[6])
+{
+    uint32_t h = fnv1a(2166136261u, own, 6);
+    h = fnv1a(h, &peer_type, 1);
+    h = fnv1a(h, peer, 6);
+    return h ? h : 1u;
+}

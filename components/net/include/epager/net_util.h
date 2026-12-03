@@ -66,6 +66,13 @@ bool net_http_date(const char *s, size_t len, uint32_t *utc);
  * drawn with `random32` (the hardware RNG on the board). out has len + 1 bytes. */
 void net_password(char *out, size_t len, uint32_t (*random32)(void));
 
+/* The saved networks' names as WIFI_LIST gives them (protocol.md 5): most recently used first, at most `max`.
+ * Apply one WIFI_SET the board answered OK, the way the Wi-Fi task stores it: an existing name moves to the
+ * front, a new one goes in front and pushes the least recently used one out when the list is full; forget
+ * removes `ssid`, or every name when ssid is NULL. The app task's view until the Wi-Fi task has stored it. */
+#define NET_NAME_LEN 33u
+void net_networks_apply(char (*names)[NET_NAME_LEN], uint8_t *n, uint8_t max, const char *ssid, bool forget);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1335,6 +1335,12 @@ static void test_settings_pages(void)
     run(2100);
     TEST_ASSERT_NOT_NULL(strstr(text(), "Paired phones\n1/1\nPhone 1\n"));
     TEST_ASSERT_NULL(strstr(text(), "Phone 2"));
+    /* a phone that named itself (BOND_SET_NAME, 0.19.0) is listed by its name */
+    snprintf(info.phone_name[0], sizeof(info.phone_name[0]), "%s", "Pixel 8 của Phúc");
+    ui_set_info(&info);
+    run(2100);
+    TEST_ASSERT_NOT_NULL(strstr(text(), "Paired phones\n1/1\nPixel 8 của Phúc\n"));
+    info.phone_name[0][0] = '\0';
     /* back to the list, on the row that opened the page */
     ui_on_button(BOARD_BTN_PWR, BOARD_PRESS_LONG);
     run(2100);

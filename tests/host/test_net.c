@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "epager/net_util.h"
+#include "test_support.h"
 #include "unity.h"
 
 void setUp(void) {}
@@ -295,9 +296,73 @@ static void test_password(void)
     TEST_ASSERT_EQUAL_UINT(16, strlen(pw));
 }
 
+/* wifi.json (0.19.0): the app task's view of the saved networks follows every WIFI_SET exactly as WIFI_LIST
+ * lists them. */
+static void test_networks_follow_the_wifi_vectors(void)
+{
+    cJSON *doc = load_vectors("wifi.json");
+    char names[3][NET_NAME_LEN];
+    uint8_t n = 0;
+    memset(names, 0, sizeof(names));
+    const cJSON *c;
+    int checked = 0;
+    cJSON_ArrayForEach(c, cJSON_GetObjectItem(doc, "cases")) {
+        const cJSON *ok = cJSON_GetObjectItem(c, "saved_ssids");
+        if (ok) { /* an OK WIFI_SET */
+            const cJSON *listed = cJSON_GetObjectItem(c, "listed_ssids");
+            const cJSON *stored = cJSON_GetObjectItem(c, "stored_ssid");
+            const char *name = cJSON_GetObjectItem(c, "name")->valuestring;
+            /* the vectors carry the outcome; recover the operation from it */
+            if (stored && cJSON_IsString(stored)) {
+                net_networks_apply(names, &n, 3, stored->valuestring, false);
+            } else if (stored) {
+                net_networks_apply(names, &n, 3, NULL, true);
+            } else { /* forget one: the name that left the list */
+                for (uint8_t i = 0; i < n; i++) {
+                    bool kept = false;
+                    const cJSON *s;
+                    cJSON_ArrayForEach(s, listed) { kept |= strcmp(s->valuestring, names[i]) == 0; }
+                    if (!kept) {
+                        net_networks_apply(names, &n, 3, names[i], true);
+                        break;
+                    }
+                }
+            }
+            TEST_ASSERT_EQUAL_INT_MESSAGE(cJSON_GetArraySize(listed), n, name);
+            for (int i = 0; i < n; i++) {
+                TEST_ASSERT_EQUAL_STRING_MESSAGE(cJSON_GetArrayItem(listed, i)->valuestring, names[i], name);
+            }
+            checked++;
+        }
+    }
+    cJSON_Delete(doc);
+    TEST_ASSERT_GREATER_THAN(8, checked);
+}
+
+static void test_networks_edges(void)
+{
+    char names[3][NET_NAME_LEN];
+    uint8_t n = 0;
+    memset(names, 0, sizeof(names));
+    net_networks_apply(names, &n, 3, "A", true); /* forgetting what is not there */
+    TEST_ASSERT_EQUAL_UINT8(0, n);
+    net_networks_apply(names, &n, 3, NULL, false); /* no name, no forget: nothing */
+    TEST_ASSERT_EQUAL_UINT8(0, n);
+    net_networks_apply(names, &n, 3, "0123456789abcdef0123456789abcdefXYZ", false); /* cut at 32 bytes */
+    TEST_ASSERT_EQUAL_STRING("0123456789abcdef0123456789abcdef", names[0]);
+    n = 9; /* a count past max is clamped */
+    net_networks_apply(names, &n, 3, "B", false);
+    TEST_ASSERT_EQUAL_UINT8(3, n);
+    TEST_ASSERT_EQUAL_STRING("B", names[0]);
+    net_networks_apply(names, &n, 0, "C", false); /* no room at all */
+    TEST_ASSERT_EQUAL_UINT8(0, n);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_networks_follow_the_wifi_vectors);
+    RUN_TEST(test_networks_edges);
     RUN_TEST(test_dns_answers_every_a_query);
     RUN_TEST(test_dns_drops_bad_packets);
     RUN_TEST(test_dns_fuzz);

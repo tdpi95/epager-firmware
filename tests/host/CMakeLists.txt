@@ -82,7 +82,7 @@ target_link_options(test_blob_fs PRIVATE -Wl,--wrap=fstat -Wl,--wrap=stat) # see
 add_test(NAME test_blob_fs COMMAND test_blob_fs)
 
 add_executable(test_net test_net.c)
-target_link_libraries(test_net PRIVATE epager_net_util test_thirdparty)
+target_link_libraries(test_net PRIVATE epager_net_util test_support)
 target_compile_options(test_net PRIVATE ${WARNINGS})
 add_test(NAME test_net COMMAND test_net)
 

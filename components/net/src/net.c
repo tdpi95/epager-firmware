@@ -259,6 +259,8 @@ static bool net_apply_profile(const net_profile_t *p, const last_ap_t *hint)
     return err == ESP_OK;
 }
 
+static void publish_networks(void);
+
 static bool net_join_one(size_t profile, const last_ap_t *hint, uint32_t timeout_ms, uint8_t *wifi_state)
 {
     const net_profile_t *p = &profiles.entry[profile];
@@ -288,6 +290,9 @@ static bool net_join_one(size_t profile, const last_ap_t *hint, uint32_t timeout
         }
         profile_touch(profile);
         (void)profiles_save();
+        net_lock();
+        publish_networks(); /* the joined network is now the most recently used */
+        net_unlock();
         return true;
     }
     *wifi_state = state_for_reason(net.disc_reason, (xEventGroupGetBits(net.ev) & NET_BIT_ASSOC) != 0);
@@ -296,15 +301,25 @@ static bool net_join_one(size_t profile, const last_ap_t *hint, uint32_t timeout
     return false;
 }
 
-/* The saved SSIDs for net_status_t (net lock held, or before the task starts). */
+/* The saved SSIDs for net_status_t, most recently used first (net lock held, or before the task starts). */
 static void publish_networks(void)
 {
     net.st.n_networks = 0;
     memset(net.st.networks, 0, sizeof(net.st.networks));
-    for (size_t i = 0; i < NET_WIFI_PROFILE_MAX; i++) {
-        if (profiles.entry[i].ssid[0]) {
-            snprintf(net.st.networks[net.st.n_networks++], sizeof(net.st.networks[0]), "%s", profiles.entry[i].ssid);
+    bool taken[NET_WIFI_PROFILE_MAX] = {false};
+    for (size_t k = 0; k < NET_WIFI_PROFILE_MAX; k++) {
+        size_t best = NET_WIFI_PROFILE_MAX;
+        for (size_t i = 0; i < NET_WIFI_PROFILE_MAX; i++) {
+            if (profiles.entry[i].ssid[0] && !taken[i] &&
+                (best == NET_WIFI_PROFILE_MAX || profiles.entry[i].used > profiles.entry[best].used)) {
+                best = i;
+            }
         }
+        if (best == NET_WIFI_PROFILE_MAX) {
+            break;
+        }
+        taken[best] = true;
+        snprintf(net.st.networks[net.st.n_networks++], sizeof(net.st.networks[0]), "%s", profiles.entry[best].ssid);
     }
 }
 
@@ -625,6 +640,9 @@ static void handle(cmd_t *c)
             wx_kick(&wx, net.now_ms());
             fetch_asked = true;
         }
+        net_lock();
+        net.st.wifi_set_seq++; /* the app task's own view of the list gives way to this one now */
+        net_unlock();
         break;
     case CMD_SETUP:
         if (c->flag) {

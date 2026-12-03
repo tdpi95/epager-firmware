@@ -367,9 +367,31 @@ static void test_fifo_full_and_wrap(void)
     TEST_ASSERT_TRUE(expect > 500);
 }
 
+static void test_bond_id(void)
+{
+    const uint8_t own[6] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06}, other[6] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x07};
+    const uint8_t phone[6] = {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
+    const uint32_t id = bleu_bond_id(own, 0, phone);
+    TEST_ASSERT_NOT_EQUAL_UINT32(0, id);
+    TEST_ASSERT_EQUAL_UINT32(id, bleu_bond_id(own, 0, phone));      /* stable */
+    TEST_ASSERT_NOT_EQUAL_UINT32(id, bleu_bond_id(own, 1, phone));   /* the address type counts */
+    TEST_ASSERT_NOT_EQUAL_UINT32(id, bleu_bond_id(other, 0, phone)); /* another board, another id */
+    /* FNV-1a known answer: own address, type, peer address in that order */
+    uint32_t h = 2166136261u;
+    const uint8_t all[13] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
+    for (size_t i = 0; i < sizeof(all); i++) {
+        h = (h ^ all[i]) * 16777619u;
+    }
+    TEST_ASSERT_EQUAL_UINT32(h, id);
+    /* the id is not the address: no six-byte run of it shows up */
+    TEST_ASSERT_NOT_EQUAL_UINT32((uint32_t)phone[0] | (uint32_t)phone[1] << 8 | (uint32_t)phone[2] << 16 |
+                                     (uint32_t)phone[3] << 24, id);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_bond_id);
     RUN_TEST(test_name);
     RUN_TEST(test_advertising_bytes);
     RUN_TEST(test_generated_uuids_match_gatt_json);

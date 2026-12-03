@@ -188,9 +188,12 @@ typedef struct {
 /* What the Paper's settings pages list (PLAN D97): the bonded phones, the saved Wi-Fi networks, the About page. */
 #define UI_PHONES_MAX 4u
 #define UI_NETWORKS_MAX 3u
+#define UI_PHONE_NAME_LEN 33u /* the name a phone gave itself (protocol.md 5, BOND_SET_NAME) and the NUL */
 typedef struct {
     uint8_t n_phones;
     bool phone_connected[UI_PHONES_MAX];
+    uint32_t phone_id[UI_PHONES_MAX];                   /* the bond ids, for UI_ACTION_FORGET_PHONE */
+    char phone_name[UI_PHONES_MAX][UI_PHONE_NAME_LEN]; /* "" = none: the list shows "Phone N" */
     uint8_t n_networks;
     char networks[UI_NETWORKS_MAX][33];
     char firmware[32], device[24], board[28]; /* About: firmware version, the BLE name, the board id */

@@ -339,3 +339,42 @@ void net_password(char *out, size_t len, uint32_t (*random32)(void))
     }
     out[len] = '\0';
 }
+
+/* ---------------------------------------------------------------- saved network names */
+
+void net_networks_apply(char (*names)[NET_NAME_LEN], uint8_t *n, uint8_t max, const char *ssid, bool forget)
+{
+    if (*n > max) {
+        *n = max;
+    }
+    if (ssid == NULL) {
+        if (forget) {
+            memset(names, 0, (size_t)max * NET_NAME_LEN);
+            *n = 0;
+        }
+        return;
+    }
+    uint8_t at = *n;
+    for (uint8_t i = 0; i < *n; i++) {
+        if (strncmp(names[i], ssid, NET_NAME_LEN - 1u) == 0) {
+            at = i;
+            break;
+        }
+    }
+    if (at < *n) { /* take it out; it comes back in front unless it is forgotten */
+        memmove(names[at], names[at + 1], (size_t)(*n - at - 1u) * NET_NAME_LEN);
+        (*n)--;
+        memset(names[*n], 0, NET_NAME_LEN);
+    }
+    if (forget || max == 0) {
+        return;
+    }
+    if (*n == max) {
+        (*n)--; /* the least recently used one goes */
+    }
+    memmove(names[1], names[0], (size_t)*n * NET_NAME_LEN);
+    memset(names[0], 0, NET_NAME_LEN);
+    snprintf(names[0], NET_NAME_LEN, "%s", ssid);
+    (*n)++;
+}
+

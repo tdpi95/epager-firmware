@@ -106,12 +106,16 @@ void blec_set_tick_ms(uint32_t ms);
 void blec_forget_bonds(void);
 /* Number of bonded phones. */
 uint8_t blec_bond_count(void);
-/* App task: the bonded phones in the store's order (at most max); connected[i] is true for the one on the
- * link now. Returns how many. */
-size_t blec_bonds(bool *connected, size_t max);
-/* Forget the bonded phone at `index` of blec_bonds (disconnects it if it is the one on the link). Queued;
- * BLEC_EV_BONDS follows. */
-void blec_forget_bond(size_t index);
+typedef struct {
+    uint32_t id;    /* bleu_bond_id: stable while the bond exists (protocol.md 5, Paired phones) */
+    bool connected; /* the phone on the link now */
+} blec_bond_t;
+/* App task: the bonded phones in the store's order (at most max), their number in *n. False when
+ * Bluetooth is stopped (quiet hours) or the store cannot be read: the list is unknown then, not empty. */
+bool blec_bonds(blec_bond_t *out, size_t max, size_t *n);
+/* Forget the bonded phone with this id (disconnects it if it is the one on the link). Queued; BLEC_EV_BONDS
+ * follows. An id that is not bonded changes nothing. */
+void blec_forget_bond(uint32_t id);
 bool blec_connected(void);
 
 /* iPhone: write a command to the Control Point (the result comes as BLEC_EV_ANCS_WRITE). */

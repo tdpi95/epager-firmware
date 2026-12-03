@@ -471,7 +471,11 @@ void ui_settings_row(size_t i, const char **name, char *value, size_t cap)
             *name = s->none_phones;
             break;
         }
-        snprintf(label, sizeof(label), s->phone_n, (unsigned)i + 1u);
+        if (ui.lists.phone_name[i][0]) {
+            snprintf(label, sizeof(label), "%s", ui.lists.phone_name[i]);
+        } else {
+            snprintf(label, sizeof(label), s->phone_n, (unsigned)i + 1u);
+        }
         *name = label;
         snprintf(value, cap, "%s", ui.set_confirm && i == ui.set_cur ? s->forget_ask
                                    : ui.lists.phone_connected[i]       ? s->phone_connected

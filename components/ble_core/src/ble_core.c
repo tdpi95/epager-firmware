@@ -42,10 +42,12 @@ enum { CHR_CAPABILITIES = 1, CHR_CONFIG, CHR_NOTIFICATION, CHR_TRANSFER, CHR_STA
 static volatile uint32_t tick_ms = TICK_MS; /* A/B drain tests only (D106, D110) */
 #define PUMP_BATCH 8
 #define MAX_PEERS 8
+#define FORGET_QUEUE 4 /* blec_forget_bond calls the host task has not taken yet */
 
 static struct {
     blec_config_t cfg;
     char name[BLEU_NAME_MAX];
+    uint8_t own[6];         /* our Bluetooth address, NimBLE's byte order (the bond ids' key) */
     bleu_fifo_t rx, tx; /* rx: host task -> app task (guarded by lock); tx: app task only */
     portMUX_TYPE lock;
     uint8_t rd[2][READ_MAX]; /* Capabilities, Status */
@@ -68,7 +70,7 @@ static struct {
     uint16_t val_h[CHR_COUNT];
     struct ble_npl_callout tick;
     struct ble_npl_event ev_forget, ev_forget_one, ev_start;
-    volatile size_t forget_index;           /* blec_forget_bond: which bond ev_forget_one drops */
+    uint32_t forget_ids[FORGET_QUEUE];      /* blec_forget_bond: the bonds ev_forget_one drops (0 = free; lock) */
     uint32_t rx_bytes, tx_bytes, stat_ms;   /* EPAGER_BLE_STATS */
 } g = {.lock = portMUX_INITIALIZER_UNLOCKED, .conn = BLE_HS_CONN_HANDLE_NONE, .conn_pub = BLE_HS_CONN_HANDLE_NONE,
        .battery = 255};
@@ -740,43 +742,70 @@ static bool link_peer(ble_addr_t *out)
     return true;
 }
 
-size_t blec_bonds(bool *connected, size_t max)
+static uint32_t bond_id(const ble_addr_t *a)
+{
+    return bleu_bond_id(g.own, a->type, a->val);
+}
+
+bool blec_bonds(blec_bond_t *out, size_t max, size_t *n_out)
 {
     ble_addr_t peers[MAX_PEERS], link;
     int n = 0;
+    *n_out = 0;
     if (!g.running || ble_store_util_bonded_peers(peers, &n, MAX_PEERS) != 0) {
-        return 0;
+        return false;
     }
     const bool have_link = link_peer(&link);
-    size_t out = 0;
-    for (int i = 0; i < n && out < max; i++, out++) {
-        connected[out] = have_link && ble_addr_cmp(&peers[i], &link) == 0;
+    for (int i = 0; i < n && *n_out < max; i++, (*n_out)++) {
+        out[*n_out].id = bond_id(&peers[i]);
+        out[*n_out].connected = have_link && ble_addr_cmp(&peers[i], &link) == 0;
     }
-    return out;
+    return true;
 }
 
 static void forget_one_cb(struct ble_npl_event *ev)
 {
     (void)ev;
+    uint32_t ids[FORGET_QUEUE];
+    portENTER_CRITICAL(&g.lock);
+    memcpy(ids, g.forget_ids, sizeof(ids));
+    memset(g.forget_ids, 0, sizeof(g.forget_ids));
+    portEXIT_CRITICAL(&g.lock);
     ble_addr_t peers[MAX_PEERS], link;
     int n = 0;
-    const size_t index = g.forget_index;
-    if (ble_store_util_bonded_peers(peers, &n, MAX_PEERS) == 0 && index < (size_t)n) {
-        if (link_peer(&link) && ble_addr_cmp(&peers[index], &link) == 0) {
-            ble_gap_terminate(g.conn, BLE_ERR_REM_USER_CONN_TERM);
+    if (ble_store_util_bonded_peers(peers, &n, MAX_PEERS) == 0) {
+        for (int i = 0; i < n; i++) {
+            const uint32_t id = bond_id(&peers[i]);
+            bool drop = false;
+            for (size_t k = 0; k < FORGET_QUEUE; k++) {
+                drop |= ids[k] != 0 && ids[k] == id;
+            }
+            if (!drop) {
+                continue;
+            }
+            if (link_peer(&link) && ble_addr_cmp(&peers[i], &link) == 0) {
+                ble_gap_terminate(g.conn, BLE_ERR_REM_USER_CONN_TERM);
+            }
+            ble_store_util_delete_peer(&peers[i]);
+            ESP_LOGI(TAG, "a bond was forgotten");
         }
-        ble_store_util_delete_peer(&peers[index]);
-        ESP_LOGI(TAG, "bond %u forgotten", (unsigned)index);
     }
     post_u8(BLEC_EV_BONDS, bond_count());
 }
 
-void blec_forget_bond(size_t index)
+void blec_forget_bond(uint32_t id)
 {
-    if (!g.running) {
+    if (!g.running || id == 0) {
         return;
     }
-    g.forget_index = index;
+    portENTER_CRITICAL(&g.lock);
+    for (size_t k = 0; k < FORGET_QUEUE; k++) { /* several forgets before the host task runs: none is lost */
+        if (g.forget_ids[k] == 0 || g.forget_ids[k] == id) {
+            g.forget_ids[k] = id;
+            break;
+        }
+    }
+    portEXIT_CRITICAL(&g.lock);
     ble_npl_eventq_put(nimble_port_get_dflt_eventq(), &g.ev_forget_one);
 }
 
@@ -871,6 +900,7 @@ const char *blec_device_name(void)
     uint8_t mac[6];
     if (g.name[0] == 0 && esp_read_mac(mac, ESP_MAC_BT) == ESP_OK) {
         const uint8_t le[6] = {mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]}; /* NimBLE's order */
+        memcpy(g.own, le, sizeof(g.own));
         bleu_device_name(g.name, le);
     }
     return g.name;

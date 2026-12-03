@@ -50,6 +50,7 @@
 #include "epager/ui_features.h"
 #if CONFIG_EPAGER_FEATURE_WIFI
 #include "epager/net.h"
+#include "epager/net_util.h"
 #endif
 #if CONFIG_EPAGER_FEATURE_OTA
 #include "epager/ota.h"
@@ -419,8 +420,17 @@ static void refresh_info(void)
 {
     ui_info.n_phones = 0;
     memset(ui_info.phone_connected, 0, sizeof(ui_info.phone_connected));
-    if (ble_ok) {
-        ui_info.n_phones = (uint8_t)blec_bonds(ui_info.phone_connected, UI_PHONES_MAX);
+    memset(ui_info.phone_id, 0, sizeof(ui_info.phone_id));
+    memset(ui_info.phone_name, 0, sizeof(ui_info.phone_name));
+    blec_bond_t b[UI_PHONES_MAX];
+    size_t n = 0;
+    if (ble_ok && blec_bonds(b, UI_PHONES_MAX, &n)) {
+        for (size_t i = 0; i < n; i++) {
+            ui_info.phone_id[i] = b[i].id;
+            ui_info.phone_connected[i] = b[i].connected;
+            strlcpy(ui_info.phone_name[i], core_bond_name(&core, b[i].id), sizeof(ui_info.phone_name[i]));
+        }
+        ui_info.n_phones = (uint8_t)n;
     }
     strlcpy(ui_info.firmware, firmware_version, sizeof(ui_info.firmware));
     strlcpy(ui_info.device, blec_device_name(), sizeof(ui_info.device));
@@ -477,6 +487,7 @@ static void ble_event(const blec_event_t *ev)
         break;
     case BLEC_EV_BONDS:
         core_set_bonded_count(&core, ev->bonds);
+        core_bonds_changed(&core); /* a bond that is gone takes its name along */
         refresh_info();
         if (ev->bonds == 0 && !core.status.pairing_mode) {
             set_pairing(true); /* first boot, or every bond forgotten (PLAN D6) */
@@ -550,16 +561,107 @@ static void sync_ui_config(void)
     ui_set_config(&u);
 }
 
+/* ---------------------------------------------------------------- paired phones (protocol.md 5, 0.19.0) */
+
+/* BOND_FORGET of the phone on the link waits until its response has gone out, then ends the link. */
+#define FORGET_LINK_DELAY_MS 500u
+#define FORGET_LINK_MAX_MS 3000u
+static struct {
+    bool pending;
+    uint32_t id, since_ms;
+} forget_link;
+
+static bool on_bonds_list(void *ctx, core_bond_t *out, size_t max, size_t *n)
+{
+    (void)ctx;
+    blec_bond_t b[CORE_BONDS_MAX];
+    *n = 0;
+    if (!ble_ok || !blec_bonds(b, max < CORE_BONDS_MAX ? max : CORE_BONDS_MAX, n)) {
+        return false;
+    }
+    for (size_t i = 0; i < *n; i++) {
+        out[i] = (core_bond_t){.id = b[i].id, .this_link = b[i].connected};
+    }
+    return true;
+}
+
+static proto_status_t on_bond_forget(void *ctx, uint32_t id)
+{
+    (void)ctx;
+    blec_bond_t b[CORE_BONDS_MAX];
+    size_t n = 0;
+    if (!ble_ok || !blec_bonds(b, CORE_BONDS_MAX, &n)) {
+        return PROTO_BUSY;
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (b[i].id == id && b[i].connected) {
+            forget_link.pending = true;
+            forget_link.id = id;
+            forget_link.since_ms = now_ms(NULL);
+            return PROTO_OK;
+        }
+    }
+    blec_forget_bond(id); /* BLEC_EV_BONDS follows; the last one opens pairing mode */
+    return PROTO_OK;
+}
+
+static void on_bonds_changed_by_phone(void *ctx)
+{
+    (void)ctx;
+    refresh_info();
+}
+
+/* Main loop, after the radio has sent what was queued (radio_busy false). */
+static void forget_link_poll(bool radio_busy)
+{
+    if (!forget_link.pending || !blec_running()) { /* quiet hours: Bluetooth is off; the forget waits for it */
+        return;
+    }
+    const uint32_t waited = now_ms(NULL) - forget_link.since_ms;
+    if ((!radio_busy && waited >= FORGET_LINK_DELAY_MS) || waited >= FORGET_LINK_MAX_MS) {
+        forget_link.pending = false;
+        blec_forget_bond(forget_link.id);
+    }
+}
+
 /* ---------------------------------------------------------------- Wi-Fi and weather (D60-D63) */
 
 #if CONFIG_EPAGER_FEATURE_WIFI
 static uint32_t now_ms_void(void) { return now_ms(NULL); }
 
+/* The saved networks as WIFI_LIST lists them: the Wi-Fi task's list once it has handled every WIFI_SET sent to it,
+ * this task's own view of the same rule until then (the Wi-Fi task stores them in the background). */
+static struct {
+    char names[3][NET_NAME_LEN];
+    uint8_t n;
+    uint32_t sent; /* net_wifi_set calls that returned PROTO_OK */
+} wifi_list;
+
+static proto_status_t wifi_set(const uint8_t *ssid, size_t ssid_len, const uint8_t *pw, size_t pw_len, bool forget)
+{
+    const proto_status_t st = net_wifi_set(ssid, ssid_len, pw, pw_len, forget);
+    if (st == PROTO_OK) {
+        char name[NET_NAME_LEN] = "";
+        if (ssid) {
+            snprintf(name, sizeof(name), "%.*s", (int)ssid_len, (const char *)ssid);
+        }
+        net_networks_apply(wifi_list.names, &wifi_list.n, 3, ssid ? name : NULL, forget);
+        wifi_list.sent++;
+    }
+    return st;
+}
+
 static proto_status_t on_wifi_set(void *ctx, const uint8_t *ssid, size_t ssid_len, const uint8_t *pw, size_t pw_len,
                                   bool forget)
 {
     (void)ctx;
-    return net_wifi_set(ssid, ssid_len, pw, pw_len, forget);
+    return wifi_set(ssid, ssid_len, pw, pw_len, forget);
+}
+
+static const char *on_wifi_network(void *ctx, size_t i)
+{
+    (void)ctx;
+    return i < wifi_list.n ? wifi_list.names[i] : NULL;
 }
 
 /* Hand the weather settings to the Wi-Fi task; retried from the main loop while its queue is full. */
@@ -825,6 +927,10 @@ static void apply_net(void)
 #if CONFIG_EPAGER_FEATURE_WIFI_OTA
     update_apply_net(s);
 #endif
+    if (s->wifi_set_seq == wifi_list.sent) { /* every WIFI_SET is stored: the Wi-Fi task's list is the truth */
+        wifi_list.n = s->n_networks > 3 ? 3 : s->n_networks;
+        memcpy(wifi_list.names, s->networks, sizeof(wifi_list.names));
+    }
     ui_info.n_networks = s->n_networks > UI_NETWORKS_MAX ? UI_NETWORKS_MAX : s->n_networks;
     memcpy(ui_info.networks, s->networks, sizeof(ui_info.networks));
     refresh_info();
@@ -990,14 +1096,14 @@ static void on_ui_action(void *ctx, ui_action_t a, uint32_t arg)
         refresh_info();
         break;
     case UI_ACTION_FORGET_PHONE:
-        if (ble_ok) {
-            blec_forget_bond(arg); /* BLEC_EV_BONDS follows; the last one opens pairing mode */
+        if (ble_ok && arg < ui_info.n_phones) {
+            blec_forget_bond(ui_info.phone_id[arg]); /* BLEC_EV_BONDS follows; the last one opens pairing mode */
         }
         break;
 #if CONFIG_EPAGER_FEATURE_WIFI
     case UI_ACTION_FORGET_NETWORK:
         if (arg < ui_info.n_networks) { /* the Wi-Fi task reports the shorter list when it is done */
-            (void)net_wifi_set((const uint8_t *)ui_info.networks[arg], strlen(ui_info.networks[arg]), NULL, 0, true);
+            (void)wifi_set((const uint8_t *)ui_info.networks[arg], strlen(ui_info.networks[arg]), NULL, 0, true);
         }
         break;
 #endif
@@ -1229,11 +1335,16 @@ static bool init_core_and_ui(bool kv_nvs_ok, bool assets_ok)
         .notify = on_core_notify,
         .on_notif = on_notif,
         .on_dismissed = on_dismissed,
+        .bonds = on_bonds_list,
+        .bond_forget = on_bond_forget,
+        .on_bonds = on_bonds_changed_by_phone,
         .ctx = board->ctx, /* the board's battery reader and RTC get the board's context */
     };
+    params.features |= PROTO_FEATURES_BONDS;
 #if CONFIG_EPAGER_FEATURE_WIFI
     params.features |= PROTO_FEATURES_WIFI | (WEATHER_ON ? PROTO_FEATURES_WEATHER : 0u);
     params.wifi_set = on_wifi_set;
+    params.wifi_network = on_wifi_network;
 #endif
     if (assets_ok && blob_fs_init(&blob_fs, APP_ASSETS_MOUNT, assets_usage, NULL)) {
         blob_fs_set_trace(&blob_fs, assets_trace, NULL);
@@ -1405,8 +1516,8 @@ void app_console_apply(const app_console_cmd_t *cmd)
     case APP_CMD_WIFI:
     case APP_CMD_WIFI_FORGET: { /* as WIFI_SET from the app: the core reports the stored name at once */
         const bool forget = cmd->kind == APP_CMD_WIFI_FORGET;
-        const proto_status_t st = net_wifi_set(forget ? NULL : (const uint8_t *)cmd->ssid, strlen(cmd->ssid),
-                                               (const uint8_t *)cmd->pw, strlen(cmd->pw), forget);
+        const proto_status_t st = wifi_set(forget ? NULL : (const uint8_t *)cmd->ssid, strlen(cmd->ssid),
+                                           (const uint8_t *)cmd->pw, strlen(cmd->pw), forget);
         if (st == PROTO_OK) {
             core_set_wifi_status(&core, forget ? PROTO_WIFI_STATE_UNCONFIGURED : PROTO_WIFI_STATE_IDLE,
                                  forget ? NULL : cmd->ssid);
@@ -1571,6 +1682,7 @@ void app_run(const app_config_t *cfg)
         }
         app_console_poll();
         const bool radio_busy = ble_service();
+        forget_link_poll(radio_busy);
 #if CONFIG_EPAGER_FEATURE_WIFI
         if (net_ok) {
             apply_net();

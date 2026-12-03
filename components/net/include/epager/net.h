@@ -44,8 +44,9 @@ typedef enum {
 typedef struct {
     uint8_t wifi_state;            /* PROTO_WIFI_STATE_* */
     char ssid[33];                 /* the stored network, "" = none */
-    uint8_t n_networks;            /* the saved networks (up to three), for the Paper's settings page */
-    char networks[3][33];
+    uint8_t n_networks;            /* the saved networks (up to three), most recently used first: */
+    char networks[3][33];          /* the settings page and WIFI_LIST (protocol.md 5) */
+    uint32_t wifi_set_seq;         /* net_wifi_set calls handled so far (stored or not) */
     uint8_t weather_state;         /* PROTO_WEATHER_STATE_* */
     bool have_reading;             /* a reading to show (fresh) */
     wx_reading_t reading;
@@ -72,7 +73,8 @@ bool net_start(const char *user_agent, uint32_t (*now_ms)(void));
  * fetch): call again later. */
 bool net_configure(bool enabled, uint16_t interval_min, const uint8_t *city, size_t city_len, uint8_t language);
 /* WIFI_SET (core_params_t.wifi_set): add/update (forget false), forget one (forget + ssid), or forget all
- * (forget without ssid). Queued; returns PROTO_OK, or PROTO_BUSY if the task cannot take it now. */
+ * (forget without ssid). Queued; returns PROTO_OK, or PROTO_BUSY if the task cannot take it now. Every PROTO_OK
+ * call bumps net_status_t.wifi_set_seq once the task has handled it. */
 proto_status_t net_wifi_set(const uint8_t *ssid, size_t ssid_len, const uint8_t *pw, size_t pw_len, bool forget);
 /* Open or close the setup hotspot (the pairing screen's button, Close, a key). */
 void net_setup(bool open);

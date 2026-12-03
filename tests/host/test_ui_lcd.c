@@ -816,6 +816,7 @@ static void test_settings_pairing_and_pages(void)
     memset(&info, 0, sizeof(info));
     info.n_phones = 2;
     info.phone_connected[1] = true;
+    snprintf(info.phone_name[1], sizeof(info.phone_name[1]), "%s", "Pixel 8"); /* BOND_SET_NAME (0.19.0) */
     snprintf(info.firmware, sizeof(info.firmware), "%s", "1.2.3");
     snprintf(info.device, sizeof(info.device), "%s", "ePager-1A2B");
     snprintf(info.board, sizeof(info.board), "%s", "ostb_xiaozhi_3st");
@@ -825,13 +826,13 @@ static void test_settings_pairing_and_pages(void)
     SWIPE_UP();
     TAP_ROW(1); /* Paired phones */
     TEST_ASSERT_EQUAL_INT(UI_ACTION_INFO_REFRESH, last_action);
-    TEST_ASSERT_NOT_NULL(strstr(text(), "Paired phones\nPhone 1\nPhone 2\nconnected\n"));
+    TEST_ASSERT_NOT_NULL(strstr(text(), "Paired phones\nPhone 1\nPixel 8\nconnected\n"));
     TAP_ROW(0); /* asks */
     TEST_ASSERT_NOT_NULL(strstr(text(), "Phone 1\nForget?\n"));
     const uint32_t n = n_actions;
     TAP_ROW(1); /* another row: the question moves there, nothing is forgotten */
     TEST_ASSERT_NULL(strstr(text(), "Phone 1\nForget?"));
-    TEST_ASSERT_NOT_NULL(strstr(text(), "Phone 2\nForget?\n"));
+    TEST_ASSERT_NOT_NULL(strstr(text(), "Pixel 8\nForget?\n"));
     TEST_ASSERT_EQUAL_UINT32(n, n_actions);
     TAP_ROW(0);
     TAP_ROW(0); /* a second tap on the same row forgets it */
