@@ -9,7 +9,7 @@ boards (Paper and LCD) from the deployed page; the site builder and its tests ru
 
 | File | What |
 |---|---|
-| `web/index.html` | the page: board cards (filled from `firmware/index.json`), the install button, troubleshooting |
+| `web/index.html` | the page: board cards (filled from `firmware/index.json`), the install button, troubleshooting; English and Vietnamese (below) |
 | `tools/web/make_site.py` | builds the site from ESP-IDF build directories (below); tests: `tools/tests/test_make_site.py` |
 | `.github/workflows/pages.yml` | builds both variants in `espressif/idf:v5.5.5`, runs the builder, deploys to Pages |
 
@@ -24,6 +24,15 @@ from another firmware). The manifest sets `new_install_improv_wait_time: 0` beca
 `make_site.py` refuses a build whose app or bootloader lacks the `0xE9` magic byte, whose table lacks the
 partition-table magic, whose parts overlap, or whose chip is unknown. Part files are renamed with an 8-digit
 content hash, so a browser never mixes old and new parts after a redeploy.
+
+## Languages
+
+The page is in English and Vietnamese, with a switch at the top. It opens in Vietnamese when the browser's languages
+include `vi`, otherwise in English; a choice on the switch is kept in `localStorage` (`epager-lang`), and `?lang=vi` or
+`?lang=en` in the URL wins over both. English text lives in the HTML; every element with text carries
+`data-i18n="<key>"`, and the Vietnamese strings (plus the strings the script writes, in both languages) are in the
+`STR` table of the page script. A new text element needs a key there, or it stays English. The ESP Web Tools dialog
+(port pick, *Erase device*, progress) is not translated, so the Vietnamese text names its English labels.
 
 ## Local preview
 

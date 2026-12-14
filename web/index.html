@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ePager Flasher</title>
+<title data-i18n="title">ePager Flasher</title>
 <meta name="description" content="Install ePager firmware from your browser over USB. No tools to install.">
 <style>
   :root {
@@ -50,72 +50,83 @@
               background: color-mix(in srgb, var(--line) 50%, transparent); padding: 1px 5px; border-radius: 4px; }
   footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
   a { color: var(--accent); }
+  .top { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+  .lang { display: flex; gap: 4px; font-size: .88rem; }
+  .lang button { font: inherit; background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 8px;
+                 color: var(--muted); cursor: pointer; }
+  .lang button[aria-pressed="true"] { border-color: var(--line); background: var(--card); color: var(--text); }
 </style>
 </head>
 <body>
 <main>
-  <h1>ePager firmware installer</h1>
-  <p class="lead">Flash an ePager board from your browser over USB. Nothing to install.</p>
+  <div class="top">
+    <h1 data-i18n="h1">ePager firmware installer</h1>
+    <nav class="lang" aria-label="Language / Ngôn ngữ">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="vi" lang="vi" aria-pressed="false">Tiếng Việt</button>
+    </nav>
+  </div>
+  <p class="lead" data-i18n="lead">Flash an ePager board from your browser over USB. Nothing to install.</p>
 
-  <h2>1. Pick your board</h2>
+  <h2 data-i18n="step1">1. Pick your board</h2>
   <div class="boards" id="boards">
     <label class="card board" data-board="paper">
       <input type="radio" name="board" value="paper">
-      <h3>Paper <span class="tag">e-paper</span></h3>
-      <p>Waveshare ESP32-S3-ePaper-1.54 V2: 200×200 black and white, 8 MB flash.</p>
-      <div class="meta" data-meta>Loading…</div>
+      <h3>Paper <span class="tag" data-i18n="tagPaper">e-paper</span></h3>
+      <p data-i18n="descPaper">Waveshare ESP32-S3-ePaper-1.54 V2: 200×200 black and white, 8 MB flash.</p>
+      <div class="meta" data-meta data-i18n="loading">Loading…</div>
     </label>
     <label class="card board" data-board="lcd">
       <input type="radio" name="board" value="lcd">
-      <h3>LCD <span class="tag">colour, touch</span></h3>
-      <p>ostb-xiaozhi-3st: ESP32-S3, 296×240 colour LCD, 16 MB flash.</p>
-      <div class="meta" data-meta>Loading…</div>
+      <h3>LCD <span class="tag" data-i18n="tagLcd">colour, touch</span></h3>
+      <p data-i18n="descLcd">ostb-xiaozhi-3st: ESP32-S3, 296×240 colour LCD, 16 MB flash.</p>
+      <div class="meta" data-meta data-i18n="loading">Loading…</div>
     </label>
   </div>
 
-  <h2>2. Connect it</h2>
+  <h2 data-i18n="step2">2. Connect it</h2>
   <ol>
-    <li>Plug the board into this computer with a USB cable that carries data (a charge-only cable shows no port).</li>
-    <li>Click <b>Install</b>, pick the board's serial port in the browser's dialog (usually “USB JTAG/serial debug unit” or “ESP32-S3”), and wait until it says done. Keep the cable plugged in meanwhile.</li>
+    <li data-i18n="connect1">Plug the board into this computer with a USB cable that carries data (a charge-only cable shows no port).</li>
+    <li data-i18n="connect2">Click <b>Install</b>, pick the board's serial port in the browser's dialog (usually “USB JTAG/serial debug unit” or “ESP32-S3”), and wait until it says done. Keep the cable plugged in meanwhile.</li>
   </ol>
 
   <div class="install">
     <esp-web-install-button id="installer" hidden>
-      <button slot="activate" class="btn" type="button">Install</button>
-      <span slot="unsupported" class="notice">This browser cannot flash over USB. Use <b>Chrome</b>, <b>Edge</b> or <b>Opera</b> on a desktop computer (Firefox and Safari do not support Web Serial).</span>
-      <span slot="not-allowed" class="notice">Web Serial needs a secure page (HTTPS). Open this page over <code>https://</code> or from <code>localhost</code>.</span>
+      <button slot="activate" class="btn" type="button" data-i18n="install">Install</button>
+      <span slot="unsupported" class="notice" data-i18n="unsupported">This browser cannot flash over USB. Use <b>Chrome</b>, <b>Edge</b> or <b>Opera</b> on a desktop computer (Firefox and Safari do not support Web Serial).</span>
+      <span slot="not-allowed" class="notice" data-i18n="notAllowed">Web Serial needs a secure page (HTTPS). Open this page over <code>https://</code> or from <code>localhost</code>.</span>
     </esp-web-install-button>
-    <button class="btn" id="placeholder" type="button" disabled>Install</button>
+    <button class="btn" id="placeholder" type="button" disabled data-i18n="install">Install</button>
     <span id="status" class="meta"></span>
   </div>
-  <p class="notice" id="devnote" hidden>This is an <b>unsigned development build</b>: it runs normally, but it will not accept over-the-air updates from the phone app later.</p>
-  <p class="notice" id="lcdnote" hidden>The LCD board has no BOOT key. Its only way back from a bad image is USB, so leave the cable connected until the install ends. Want the original firmware back later? Back it up first (see “Restore” below).</p>
+  <p class="notice" id="devnote" hidden data-i18n="devnote">This is an <b>unsigned development build</b>: it runs normally, but it will not accept over-the-air updates from the phone app later.</p>
+  <p class="notice" id="lcdnote" hidden data-i18n="lcdnote">The LCD board has no BOOT key. Its only way back from a bad image is USB, so leave the cable connected until the install ends. Want the original firmware back later? Back it up first (see “Restore” below).</p>
 
-  <h2>What gets written</h2>
+  <h2 data-i18n="writtenH">What gets written</h2>
   <ul>
-    <li>The bootloader, the partition table, the boot-slot data and the application, at fixed offsets.</li>
-    <li>Settings, paired phones and saved Wi-Fi networks stay when the partition layout is unchanged, so updating a board that already runs ePager keeps them. Tick <b>Erase device</b> in the dialog for a clean start; the first install over a different firmware (for example the stock one) should use it.</li>
+    <li data-i18n="written1">The bootloader, the partition table, the boot-slot data and the application, at fixed offsets.</li>
+    <li data-i18n="written2">Settings, paired phones and saved Wi-Fi networks stay when the partition layout is unchanged, so updating a board that already runs ePager keeps them. Tick <b>Erase device</b> in the dialog for a clean start; the first install over a different firmware (for example the stock one) should use it.</li>
   </ul>
 
-  <h2>Trouble</h2>
+  <h2 data-i18n="troubleH">Trouble</h2>
   <details>
-    <summary>The port list is empty or the install fails to connect</summary>
+    <summary data-i18n="portH">The port list is empty or the install fails to connect</summary>
     <ul>
-      <li><b>Paper:</b> unplug the cable, hold <kbd>BOOT</kbd>, plug it in, release <kbd>BOOT</kbd>, then try again. The chip is then in its ROM download mode.</li>
-      <li><b>LCD:</b> there is no BOOT key. Unplug and replug the cable and try again; if the firmware was sleeping, press a volume key first.</li>
-      <li><b>Linux:</b> your user needs access to <code>/dev/ttyACM*</code>: <code>sudo usermod -aG dialout $USER</code>, then log out and in.</li>
-      <li>Close other programs that hold the port (serial monitors, <code>idf.py monitor</code>).</li>
+      <li data-i18n="portPaper"><b>Paper:</b> unplug the cable, hold <kbd>BOOT</kbd>, plug it in, release <kbd>BOOT</kbd>, then try again. The chip is then in its ROM download mode.</li>
+      <li data-i18n="portLcd"><b>LCD:</b> there is no BOOT key. Unplug and replug the cable and try again; if the firmware was sleeping, press a volume key first.</li>
+      <li data-i18n="portLinux"><b>Linux:</b> your user needs access to <code>/dev/ttyACM*</code>: <code>sudo usermod -aG dialout $USER</code>, then log out and in.</li>
+      <li data-i18n="portClose">Close other programs that hold the port (serial monitors, <code>idf.py monitor</code>).</li>
     </ul>
   </details>
   <details>
-    <summary>Restore the original firmware (LCD board)</summary>
-    <p>This page cannot restore the stock firmware. Before the first install, read the whole flash with
+    <summary data-i18n="restoreH">Restore the original firmware (LCD board)</summary>
+    <p data-i18n="restoreBody">This page cannot restore the stock firmware. Before the first install, read the whole flash with
     <code>esptool.py --chip esp32s3 -b 921600 read_flash 0 0x1000000 backup.bin</code>
     and keep the file private (it holds the vendor's stored Wi-Fi passwords). Restore steps:
     <a href="https://github.com/tdpi95/epager-firmware/blob/main/docs/recovery.md">docs/recovery.md</a>.</p>
   </details>
 
-  <footer id="footer">ePager firmware. Flashing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>; the files never leave your browser and the board.</footer>
+  <footer><span data-i18n="footer">ePager firmware. Flashing uses <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>; the files never leave your browser and the board.</span><span id="build"></span></footer>
 </main>
 
 <script type="module">
@@ -125,12 +136,124 @@
   const status = $("#status");
   const boardsEl = $("#boards");
   let index = null;
+  let selected = null;
+  let statusMsg = null;  // [key, vars]: kept so a language switch can redraw it
+  let loadFailed = false;
+
+  // English static text lives in the HTML (read from the elements tagged data-i18n at start-up);
+  // the strings the script writes are here. Vietnamese has both.
+  const STR = {
+    en: {
+      description: "Install ePager firmware from your browser over USB. No tools to install.",
+      willInstall: "Will install {version} on {chip}.",
+      listFailed: "Firmware list could not be loaded.",
+      reload: "Reload the page to try again.",
+      notInRelease: "Not part of this release.",
+      signed: "signed",
+      unsigned: "unsigned dev build",
+      versionLine: "Version {version} · {size} · ",
+      componentFailed: "Could not load the flasher component. Check your connection and reload.",
+      build: " Build {commit}, {date}.",
+    },
+    vi: {
+      title: "Cài firmware ePager",
+      description: "Cài firmware ePager ngay trên trình duyệt qua cáp USB. Không cần cài thêm công cụ nào.",
+      h1: "Cài đặt firmware ePager",
+      lead: "Nạp firmware cho bo mạch ePager ngay trên trình duyệt qua cáp USB. Không cần cài thêm gì.",
+      step1: "1. Chọn bo mạch",
+      tagPaper: "e-paper",
+      descPaper: "Waveshare ESP32-S3-ePaper-1.54 V2: màn hình đen trắng 200×200, flash 8 MB.",
+      tagLcd: "màu, cảm ứng",
+      descLcd: "ostb-xiaozhi-3st: ESP32-S3, màn hình LCD màu 296×240, flash 16 MB.",
+      loading: "Đang tải…",
+      step2: "2. Kết nối",
+      connect1: "Cắm bo mạch vào máy tính này bằng cáp USB có truyền dữ liệu (cáp chỉ để sạc sẽ không hiện cổng nào).",
+      connect2: "Bấm <b>Cài đặt</b>, chọn cổng serial của bo mạch trong hộp thoại của trình duyệt (thường là “USB JTAG/serial debug unit” hoặc “ESP32-S3”), rồi đợi đến khi báo xong. Các bước tiếp theo trong hộp thoại bằng tiếng Anh. Giữ nguyên cáp trong suốt quá trình.",
+      install: "Cài đặt",
+      unsupported: "Trình duyệt này không nạp được qua USB. Hãy dùng <b>Chrome</b>, <b>Edge</b> hoặc <b>Opera</b> trên máy tính (Firefox và Safari không hỗ trợ Web Serial).",
+      notAllowed: "Web Serial chỉ chạy trên trang bảo mật (HTTPS). Hãy mở trang này qua <code>https://</code> hoặc từ <code>localhost</code>.",
+      devnote: "Đây là <b>bản dựng thử nghiệm chưa ký</b>: vẫn chạy bình thường, nhưng sau này sẽ không nhận cập nhật qua mạng (OTA) từ ứng dụng điện thoại.",
+      lcdnote: "Bo LCD không có phím BOOT. Nếu nạp hỏng, cách duy nhất để cứu là qua USB, nên hãy giữ cáp đến khi cài xong. Sau này muốn quay lại firmware gốc? Hãy sao lưu trước (xem “Khôi phục” bên dưới).",
+      writtenH: "Những gì được ghi",
+      written1: "Bootloader, bảng phân vùng, dữ liệu chọn khe khởi động và ứng dụng, ở các địa chỉ cố định.",
+      written2: "Cài đặt, điện thoại đã ghép đôi và mạng Wi-Fi đã lưu vẫn được giữ khi bố cục phân vùng không đổi, nên cập nhật bo mạch đang chạy ePager sẽ không mất chúng. Đánh dấu <b>Erase device</b> trong hộp thoại để xóa sạch; lần đầu cài đè lên firmware khác (ví dụ firmware gốc) nên chọn mục này.",
+      troubleH: "Khắc phục sự cố",
+      portH: "Danh sách cổng trống hoặc không kết nối được khi cài",
+      portPaper: "<b>Paper:</b> rút cáp, giữ <kbd>BOOT</kbd>, cắm cáp vào, thả <kbd>BOOT</kbd>, rồi thử lại. Khi đó chip ở chế độ nạp (download mode) trong ROM.",
+      portLcd: "<b>LCD:</b> không có phím BOOT. Rút cáp ra cắm lại rồi thử lại; nếu firmware đang ngủ, bấm một phím âm lượng trước.",
+      portLinux: "<b>Linux:</b> tài khoản của bạn cần quyền truy cập <code>/dev/ttyACM*</code>: <code>sudo usermod -aG dialout $USER</code>, rồi đăng xuất và đăng nhập lại.",
+      portClose: "Đóng các chương trình khác đang giữ cổng (serial monitor, <code>idf.py monitor</code>).",
+      restoreH: "Khôi phục firmware gốc (bo LCD)",
+      restoreBody: "Trang này không khôi phục được firmware gốc. Trước lần cài đầu tiên, hãy đọc toàn bộ flash bằng lệnh <code>esptool.py --chip esp32s3 -b 921600 read_flash 0 0x1000000 backup.bin</code> và giữ kín tệp này (nó chứa mật khẩu Wi-Fi mà firmware của nhà sản xuất đã lưu). Các bước khôi phục (tiếng Anh): <a href=\"https://github.com/tdpi95/epager-firmware/blob/main/docs/recovery.md\">docs/recovery.md</a>.",
+      footer: "Firmware ePager. Việc nạp dùng <a href=\"https://esphome.github.io/esp-web-tools/\">ESP Web Tools</a>; các tệp không rời khỏi trình duyệt và bo mạch của bạn.",
+      willInstall: "Sẽ cài {version} lên {chip}.",
+      listFailed: "Không tải được danh sách firmware.",
+      reload: "Tải lại trang để thử lại.",
+      notInRelease: "Không có trong bản phát hành này.",
+      signed: "đã ký",
+      unsigned: "bản dựng thử chưa ký",
+      versionLine: "Phiên bản {version} · {size} · ",
+      componentFailed: "Không tải được thành phần nạp firmware. Kiểm tra kết nối mạng rồi tải lại trang.",
+      build: " Bản dựng {commit}, {date}.",
+    },
+  };
+  for (const el of document.querySelectorAll("[data-i18n]")) STR.en[el.dataset.i18n] ??= el.innerHTML;
+
+  let lang = "en";
+  const t = (key, vars = {}) =>
+    (STR[lang][key] ?? STR.en[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+
+  function pickLang() {
+    const asked = new URLSearchParams(location.search).get("lang");
+    if (asked in STR) return asked;
+    try { const saved = localStorage.getItem("epager-lang"); if (saved in STR) return saved; } catch {}
+    const browser = (navigator.languages || [navigator.language || ""]).map((l) => l.toLowerCase());
+    return browser.some((l) => l === "vi" || l.startsWith("vi-")) ? "vi" : "en";
+  }
+
+  function setLang(next, save) {
+    lang = next;
+    document.documentElement.lang = lang;
+    for (const el of document.querySelectorAll("[data-i18n]")) {
+      if (el.hasAttribute("data-meta") && index) continue;  // filled by renderBoards once the list is in
+      el.innerHTML = t(el.dataset.i18n);
+    }
+    $('meta[name="description"]').content = t("description");
+    for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
+    if (save) { try { localStorage.setItem("epager-lang", lang); } catch {} }
+    renderBoards();
+    renderStatus();
+  }
 
   const fmt = (n) => (n / 1048576).toFixed(2) + " MB";
+
+  function setStatus(key, vars) { statusMsg = key ? [key, vars] : null; renderStatus(); }
+  function renderStatus() { status.textContent = statusMsg ? t(...statusMsg) : ""; }
+
+  function renderBoards() {
+    if (loadFailed) {
+      for (const el of boardsEl.querySelectorAll("[data-meta]")) el.textContent = t("listFailed");
+      return;
+    }
+    if (!index) return;
+    for (const label of boardsEl.querySelectorAll(".board")) {
+      const info = index.boards[label.dataset.board];
+      const meta = $("[data-meta]", label);
+      if (!info) { meta.textContent = t("notInRelease"); continue; }
+      const tag = document.createElement("span");
+      tag.className = "tag" + (info.signed ? "" : " dev");
+      tag.textContent = t(info.signed ? "signed" : "unsigned");
+      meta.textContent = t("versionLine", { version: info.version, size: fmt(info.total_size) });
+      meta.append(tag);
+    }
+    $("#build").textContent = index.commit
+      ? t("build", { commit: index.commit, date: (index.generated || "").slice(0, 10) }) : "";
+  }
 
   function select(name) {
     const info = index && index.boards[name];
     if (!info) return;
+    selected = name;
     // esp-web-tools reads `manifest` when the button is clicked, so changing it here is enough.
     installer.setAttribute("manifest", info.manifest);
     // Until the component is defined its slotted fallbacks would all show: keep it hidden till then.
@@ -140,7 +263,7 @@
     });
     $("#devnote").hidden = info.signed;
     $("#lcdnote").hidden = name !== "lcd";
-    status.textContent = `Will install ${info.version} on ${info.chip}.`;
+    setStatus("willInstall", { version: info.version, chip: info.chip });
     try { localStorage.setItem("epager-board", name); } catch {}
   }
 
@@ -150,28 +273,18 @@
       if (!res.ok) throw new Error(res.status);
       index = await res.json();
     } catch (e) {
-      for (const el of boardsEl.querySelectorAll("[data-meta]")) el.textContent = "Firmware list could not be loaded.";
-      status.textContent = "Reload the page to try again.";
+      loadFailed = true;
+      renderBoards();
+      setStatus("reload");
       return;
     }
 
     for (const label of boardsEl.querySelectorAll(".board")) {
-      const name = label.dataset.board;
-      const info = index.boards[name];
-      const meta = $("[data-meta]", label);
-      const input = $("input", label);
-      if (!info) {
-        meta.textContent = "Not part of this release.";
-        label.classList.add("disabled");
-        input.disabled = true;
-        continue;
-      }
-      const tag = document.createElement("span");
-      tag.className = "tag" + (info.signed ? "" : " dev");
-      tag.textContent = info.signed ? "signed" : "unsigned dev build";
-      meta.textContent = `Version ${info.version} · ${fmt(info.total_size)} · `;
-      meta.append(tag);
+      if (index.boards[label.dataset.board]) continue;
+      label.classList.add("disabled");
+      $("input", label).disabled = true;
     }
+    renderBoards();
 
     boardsEl.addEventListener("change", (e) => { if (e.target.name === "board") select(e.target.value); });
 
@@ -180,15 +293,14 @@
     const first = (saved && index.boards[saved]) ? saved : Object.keys(index.boards)[0];
     const input = first && $(`input[value="${first}"]`, boardsEl);
     if (input) { input.checked = true; select(first); }
-
-    if (index.commit) {
-      $("#footer").append(` Build ${index.commit}, ${index.generated.slice(0, 10)}.`);
-    }
   }
+
+  for (const b of document.querySelectorAll(".lang button")) b.addEventListener("click", () => setLang(b.dataset.lang, true));
+  setLang(pickLang(), false);
 
   // The install button element comes from the CDN; the page works (and shows why) if it does not load.
   import("https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module")
-    .catch(() => { status.textContent = "Could not load the flasher component. Check your connection and reload."; });
+    .catch(() => setStatus("componentFailed"));
   init();
 </script>
 </body>
