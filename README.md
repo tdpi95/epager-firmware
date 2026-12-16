@@ -60,7 +60,7 @@ ePager is open firmware for small ESP32-S3 desk displays. It shows your phone's 
 ## Features
 
 - **iPhone without an app.** The board reads notifications through Apple's Notification Center Service (ANCS): pair it in Bluetooth settings and you are done.
-- **Android** through a companion app that writes to ePager's own GATT service (the app is not public yet).
+- **Android** through the [ePager companion app](https://github.com/tdpi95/epager-app), which writes to ePager's own GATT service.
 - **Notification cards** with app icons and emoji, and options to hide message text or mask numbers.
 - **Clock faces:** Classic plus built-in Big and Digital (Minimal on the Paper, Night on the LCD), each with options; new faces install over Bluetooth.
 - **Weather and time over Wi-Fi** (Open-Meteo, located by IP address or a city you set), set up from a hotspot the board opens with a QR code.

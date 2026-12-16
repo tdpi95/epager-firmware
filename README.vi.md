@@ -60,7 +60,7 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
 ## Tính năng
 
 - **iPhone không cần cài ứng dụng.** Thiết bị đọc thông báo qua Apple Notification Center Service (ANCS): chỉ cần ghép đôi trong phần cài đặt Bluetooth.
-- **Android** qua ứng dụng đi kèm (ứng dụng chưa phát hành).
+- **Android** qua [ứng dụng ePager](https://github.com/tdpi95/epager-app).
 - **Thẻ thông báo** có biểu tượng ứng dụng, emoji và tiếng Việt; có tuỳ chọn ẩn nội dung tin nhắn hoặc che các con số.
 - **Mặt đồng hồ:** Classic cùng các mặt có sẵn Big và Digital (Minimal trên Paper, Night trên LCD), mỗi mặt có tuỳ chọn riêng; mặt mới được cài qua Bluetooth.
 - **Tự động cập nhật thời tiết và thời gian qua wi-fi** (Open-Meteo, định vị theo địa chỉ IP hoặc theo thành phố bạn chọn).
