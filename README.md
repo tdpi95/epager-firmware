@@ -70,7 +70,7 @@ ePager is open firmware for small ESP32-S3 desk displays. It shows your phone's 
 - **English and Vietnamese** UI, 12/24 h clock, °C/°F.
 
 > [!NOTE]
-> **Work in progress.** Both boards run the released firmware every day. The Android companion app is not public yet, and the clock-face gallery is still to come; the [milestones](docs/MILESTONES.md) show what is planned.
+> **Work in progress.** Both boards run the released firmware every day. The Android companion app is in [closed testing](#android-closed-testing). The clock-face gallery is still to come. See the [milestones](docs/MILESTONES.md) for what's planned.
 
 ## Supported boards
 
@@ -95,6 +95,14 @@ Each [release](https://github.com/tdpi95/epager-firmware/releases) has a signed 
 > Back up the stock firmware before the first flash: see the [recovery guide](docs/recovery.md). The **ostb-xiaozhi-3st has no BOOT key**; native USB is the only way back in, so read [LCD flashing and recovery](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) first.
 
 ## Getting started
+
+### Android closed testing
+
+Use the same Google account for all three steps.
+
+1. Join the [ePager Testers Google Group](https://groups.google.com/g/epager-testers).
+2. [Opt in to the closed test on the web](https://play.google.com/apps/testing/one.tdpi.epager).
+3. [Install ePager from Google Play](https://play.google.com/store/apps/details?id=one.tdpi.epager) on your Android phone.
 
 ### Pair your phone
 

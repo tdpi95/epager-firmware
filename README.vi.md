@@ -70,7 +70,7 @@ ePager là firmware mã nguồn mở cho các màn hình để bàn nhỏ dùng 
 - Giao diện **tiếng Anh và tiếng Việt**, đồng hồ 12/24 giờ, °C/°F.
 
 > [!NOTE]
-> **Đang phát triển.** Cả hai bo mạch chạy bản firmware phát hành hằng ngày. Ứng dụng Android đi kèm chưa phát hành, và thư viện mặt đồng hồ sẽ có sau; xem [các mốc phát triển](docs/MILESTONES.md) để biết kế hoạch.
+> **Đang phát triển.** Cả hai bo mạch chạy bản firmware phát hành hằng ngày. Ứng dụng Android đang trong giai đoạn [thử nghiệm kín](#thử-nghiệm-kín-trên-android). Thư viện mặt đồng hồ sẽ có sau. Xem [các mốc phát triển](docs/MILESTONES.md) để biết kế hoạch.
 
 ## Bo mạch được hỗ trợ
 
@@ -95,6 +95,14 @@ Mỗi [bản phát hành](https://github.com/tdpi95/epager-firmware/releases) c�
 > Sao lưu firmware gốc trước lần nạp đầu tiên: xem [hướng dẫn khôi phục](docs/recovery.md). **Bo ostb-xiaozhi-3st không có phím BOOT**; USB gốc của chip là đường duy nhất để nạp lại, nên hãy đọc [nạp và khôi phục bo LCD](docs/recovery.md#7-lcd-ostb-xiaozhi-3st) trước.
 
 ## Bắt đầu sử dụng
+
+### Thử nghiệm kín trên Android
+
+Dùng cùng một tài khoản Google cho cả ba bước.
+
+1. Tham gia [nhóm ePager Testers trên Google Groups](https://groups.google.com/g/epager-testers).
+2. [Đăng ký thử nghiệm kín trên web](https://play.google.com/apps/testing/one.tdpi.epager).
+3. [Cài ePager từ Google Play](https://play.google.com/store/apps/details?id=one.tdpi.epager) trên điện thoại Android.
 
 ### Ghép đôi điện thoại
 
