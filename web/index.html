@@ -25,13 +25,17 @@
   .lead { color: var(--muted); margin: 0 0 20px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
   .boards { display: grid; gap: 10px; }
-  .board { display: block; cursor: pointer; }
+  .board { display: grid; grid-template-columns: clamp(64px, 16vw, 112px) minmax(0, 1fr);
+           gap: 16px; align-items: center; cursor: pointer; }
   .board input { position: absolute; opacity: 0; pointer-events: none; }
+  .board img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
   .board:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .board:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .board.disabled { opacity: .55; cursor: not-allowed; }
-  .board h3 { margin: 0; font-size: 1rem; }
-  .board p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+  .board-name { font-weight: 600; }
+  .board-desc { display: block; margin-top: 2px; color: var(--muted); font-size: .92rem;
+                overflow-wrap: anywhere; }
+  .board .meta { display: block; }
   .meta { margin-top: 6px; font-size: .85rem; color: var(--muted); }
   .tag { display: inline-block; font-size: .75rem; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); }
   .tag.dev { border-color: var(--warn-line); background: var(--warn-bg); color: var(--text); }
@@ -72,15 +76,21 @@
   <div class="boards" id="boards">
     <label class="card board" data-board="paper">
       <input type="radio" name="board" value="paper">
-      <h3>Paper <span class="tag" data-i18n="tagPaper">e-paper</span></h3>
-      <p data-i18n="descPaper">Waveshare ESP32-S3-ePaper-1.54 V2: 200×200 black and white, 8 MB flash.</p>
-      <div class="meta" data-meta data-i18n="loading">Loading…</div>
+      <img src="img/paper-2.webp" width="612" height="800" alt="">
+      <span>
+        <span class="board-name">Paper</span> <span class="tag" data-i18n="tagPaper">e-paper</span>
+        <span class="board-desc" data-i18n="descPaper">Waveshare ESP32-S3-ePaper-1.54 V2: 200×200 black and white, 8 MB flash.</span>
+        <span class="meta" data-meta data-i18n="loading">Loading…</span>
+      </span>
     </label>
     <label class="card board" data-board="lcd">
       <input type="radio" name="board" value="lcd">
-      <h3>LCD <span class="tag" data-i18n="tagLcd">colour, touch</span></h3>
-      <p data-i18n="descLcd">ostb-xiaozhi-3st: ESP32-S3, 296×240 colour LCD, 16 MB flash.</p>
-      <div class="meta" data-meta data-i18n="loading">Loading…</div>
+      <img src="img/lcd-2.webp" width="800" height="731" alt="">
+      <span>
+        <span class="board-name">LCD</span> <span class="tag" data-i18n="tagLcd">colour, touch</span>
+        <span class="board-desc" data-i18n="descLcd">ostb-xiaozhi-3st: ESP32-S3, 296×240 colour LCD, 16 MB flash.</span>
+        <span class="meta" data-meta data-i18n="loading">Loading…</span>
+      </span>
     </label>
   </div>
 

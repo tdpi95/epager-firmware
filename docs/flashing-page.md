@@ -13,6 +13,9 @@ boards (Paper and LCD) from the deployed page; the site builder and its tests ru
 | `tools/web/make_site.py` | builds the site from ESP-IDF build directories (below); tests: `tools/tests/test_make_site.py` |
 | `.github/workflows/pages.yml` | builds both variants in `espressif/idf:v5.5.5`, runs the builder, deploys to Pages |
 
+The Paper and LCD photos in `web/img/` come from the Hardware section of the app landing page
+(`epager-app/site/img/`). The site builder includes them in the Pages artifact.
+
 ## What a board gets
 
 The ESP Web Tools manifest lists the four parts of `flasher_args.json` at their offsets: bootloader (0x0),
